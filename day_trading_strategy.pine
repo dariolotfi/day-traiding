@@ -5,6 +5,9 @@
 //  A calculated, rule-based intraday strategy for TradingView that issues
 //  buy/sell orders sized for *meaningful* moves — NOT penny/scalp trades.
 //
+//  TIMEFRAME: tuned for 1-MINUTE charts. Defaults below assume a 1m bar; if you
+//  change timeframe, re-tune the EMA lengths and the anti-penny filters.
+//
 //  Design goals:
 //   1. Trade only when trend + momentum + volatility agree (high-quality setups)
 //   2. Skip "penny trades": a setup is ignored unless the expected move clears a
@@ -43,10 +46,10 @@ strategy(
 //  INPUTS
 // =============================================================================
 grpTrend   = "1) Trend & Momentum"
-emaFastLen = input.int(21,  "Fast EMA",       minval = 1,  group = grpTrend)
-emaSlowLen = input.int(55,  "Slow EMA",       minval = 1,  group = grpTrend)
-emaTrendLen= input.int(200, "Trend Filter EMA", minval = 1, group = grpTrend,
-     tooltip = "Only take longs above this EMA and shorts below it.")
+emaFastLen = input.int(9,   "Fast EMA",       minval = 1,  group = grpTrend)
+emaSlowLen = input.int(21,  "Slow EMA",       minval = 1,  group = grpTrend)
+emaTrendLen= input.int(100, "Trend Filter EMA", minval = 1, group = grpTrend,
+     tooltip = "Only take longs above this EMA and shorts below it. On 1m, 100 ≈ last ~1.5h of trend.")
 rsiLen     = input.int(14,  "RSI Length",     minval = 1,  group = grpTrend)
 rsiBull    = input.int(50,  "RSI Bull Threshold", minval = 1, maxval = 99, group = grpTrend)
 rsiBear    = input.int(50,  "RSI Bear Threshold", minval = 1, maxval = 99, group = grpTrend)
@@ -54,12 +57,12 @@ useMacd    = input.bool(true, "Require MACD agreement", group = grpTrend)
 
 grpVol     = "2) Volatility / Anti-Penny Filter"
 atrLen     = input.int(14,  "ATR Length",     minval = 1,  group = grpVol)
-minMovePct = input.float(0.40, "Min expected move (% of price)", minval = 0.0, step = 0.05,
+minMovePct = input.float(0.25, "Min expected move (% of price)", minval = 0.0, step = 0.05,
      group = grpVol,
-     tooltip = "Reject setups whose target is smaller than this. Filters out tiny 'penny' trades.")
-minAtrMult = input.float(1.0, "Min ATR (as % of price)", minval = 0.0, step = 0.05,
+     tooltip = "Reject setups whose target is smaller than this. Filters out tiny 'penny' trades. 0.25% is a meaningful 1m move; raise for fewer/bigger trades.")
+minAtrMult = input.float(0.06, "Min ATR (as % of price)", minval = 0.0, step = 0.01,
      group = grpVol,
-     tooltip = "Require minimum volatility. Below this the instrument is too quiet to trade profitably.")
+     tooltip = "Require minimum per-bar volatility. On 1m charts ATR is typically 0.05-0.20% of price; below this the market is too quiet to trade profitably.")
 
 grpRisk    = "3) Risk & Targets"
 riskPerc   = input.float(1.0, "Risk per trade (% of equity)", minval = 0.1, step = 0.1, group = grpRisk)

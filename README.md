@@ -9,6 +9,10 @@ It runs in TradingView's **Strategy Tester** (backtest) and on the built-in
 **Paper Trading** broker (forward-test with simulated fills), and it emits alert
 messages you can route to a webhook/broker for live automation.
 
+> **Timeframe: tuned for the 1-minute chart.** All defaults assume a 1m bar
+> (faster EMAs, and anti-penny filters scaled to per-minute volatility). Run it
+> on a 1m chart for the intended behavior.
+
 ---
 
 ## What it does
@@ -38,10 +42,9 @@ messages you can route to a webhook/broker for live automation.
 1. Open TradingView → **Pine Editor**.
 2. Paste the contents of [`day_trading_strategy.pine`](day_trading_strategy.pine).
 3. Click **Add to chart**.
-4. Open the **Strategy Tester** tab to see the backtest (net profit, win rate,
+4. Set the chart to the **1-minute** timeframe (the strategy is tuned for 1m).
+5. Open the **Strategy Tester** tab to see the backtest (net profit, win rate,
    profit factor, drawdown, trade list).
-5. Pick an intraday chart timeframe (e.g. 1m / 5m / 15m) — this is a day-trading
-   strategy, so use intraday data.
 
 > Adjust `initial_capital`, `commission_value`, and `slippage` in the
 > `strategy(...)` header to match your account/broker for a realistic backtest.
@@ -70,11 +73,11 @@ already carries ticker, side, quantity and price.
 
 | Setting | Default | What it controls |
 |---|---|---|
-| Fast / Slow / Trend EMA | 21 / 55 / 200 | Trend detection & regime filter |
+| Fast / Slow / Trend EMA | 9 / 21 / 100 | Trend detection & regime filter (1m-tuned) |
 | RSI Length / thresholds | 14 / 50 / 50 | Momentum confirmation |
 | Require MACD agreement | on | Extra momentum filter |
-| **Min expected move (%)** | 0.40 | **Anti-penny-trade**: reject small targets |
-| **Min ATR (% of price)** | 1.0 | **Anti-penny-trade**: reject quiet markets |
+| **Min expected move (%)** | 0.25 | **Anti-penny-trade**: reject small targets |
+| **Min ATR (% of price)** | 0.06 | **Anti-penny-trade**: reject quiet markets (1m scale) |
 | Risk per trade (%) | 1.0 | Equity risked per trade → position size |
 | Stop = ATR × | 1.5 | Stop distance |
 | Reward:Risk target | 2.0 | Take-profit = stop × this |
