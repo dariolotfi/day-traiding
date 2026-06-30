@@ -1,0 +1,11 @@
+{
+  "metric_note": "regression task; accuracy measured by R^2/RMSE/MAE",
+  "baseline_model": "Linear Regression (baseline, raw)",
+  "baseline_test_r2": 0.8069287081198012,
+  "baseline_test_rmse": 5956.342894363587,
+  "best_model": "Linear Regression (+ engineering)",
+  "best_test_r2": 0.9078640068503501,
+  "best_test_rmse": 4114.674647854597,
+  "r2_gain_points": 10.093529873054885,
+  "n_samples": 1337
+}
