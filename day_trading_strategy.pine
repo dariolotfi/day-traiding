@@ -1,0 +1,189 @@
+//@version=6
+// =============================================================================
+//  Profit-Maximizer Day Trading Strategy
+// -----------------------------------------------------------------------------
+//  A calculated, rule-based intraday strategy for TradingView that issues
+//  buy/sell orders sized for *meaningful* moves — NOT penny/scalp trades.
+//
+//  Design goals:
+//   1. Trade only when trend + momentum + volatility agree (high-quality setups)
+//   2. Skip "penny trades": a setup is ignored unless the expected move clears a
+//      configurable minimum (in % and in ATR multiples), so commissions/slippage
+//      never eat the edge.
+//   3. Risk-first sizing: every entry risks a fixed % of equity; targets aim for
+//      a reward:risk multiple > 1 to maximize expectancy.
+//   4. True day trading: optional session window + force-flat before the close,
+//      so no overnight exposure.
+//   5. Paper-trading ready: works on TradingView's Paper Trading broker out of
+//      the box, and emits alert messages you can route to a webhook/broker.
+//
+//  HOW TO USE
+//   - Add to chart as a *Strategy* (Pine editor -> Add to chart).
+//   - Backtest in the Strategy Tester tab.
+//   - For paper trading: open the Trading Panel -> Paper Trading, then create an
+//     alert on this strategy with "Order fills only" and message {{strategy.order.alert_message}}.
+//     TradingView's Paper Trading broker (or your broker) executes the fills.
+// =============================================================================
+
+strategy(
+     title                = "Profit-Maximizer Day Trading",
+     shorttitle           = "PMDT",
+     overlay              = true,
+     pyramiding           = 0,
+     initial_capital      = 10000,
+     default_qty_type     = strategy.percent_of_equity,
+     default_qty_value    = 100,
+     commission_type      = strategy.commission.percent,
+     commission_value     = 0.04,
+     slippage             = 2,
+     calc_on_every_tick   = false,
+     process_orders_on_close = true)
+
+// =============================================================================
+//  INPUTS
+// =============================================================================
+grpTrend   = "1) Trend & Momentum"
+emaFastLen = input.int(21,  "Fast EMA",       minval = 1,  group = grpTrend)
+emaSlowLen = input.int(55,  "Slow EMA",       minval = 1,  group = grpTrend)
+emaTrendLen= input.int(200, "Trend Filter EMA", minval = 1, group = grpTrend,
+     tooltip = "Only take longs above this EMA and shorts below it.")
+rsiLen     = input.int(14,  "RSI Length",     minval = 1,  group = grpTrend)
+rsiBull    = input.int(50,  "RSI Bull Threshold", minval = 1, maxval = 99, group = grpTrend)
+rsiBear    = input.int(50,  "RSI Bear Threshold", minval = 1, maxval = 99, group = grpTrend)
+useMacd    = input.bool(true, "Require MACD agreement", group = grpTrend)
+
+grpVol     = "2) Volatility / Anti-Penny Filter"
+atrLen     = input.int(14,  "ATR Length",     minval = 1,  group = grpVol)
+minMovePct = input.float(0.40, "Min expected move (% of price)", minval = 0.0, step = 0.05,
+     group = grpVol,
+     tooltip = "Reject setups whose target is smaller than this. Filters out tiny 'penny' trades.")
+minAtrMult = input.float(1.0, "Min ATR (as % of price)", minval = 0.0, step = 0.05,
+     group = grpVol,
+     tooltip = "Require minimum volatility. Below this the instrument is too quiet to trade profitably.")
+
+grpRisk    = "3) Risk & Targets"
+riskPerc   = input.float(1.0, "Risk per trade (% of equity)", minval = 0.1, step = 0.1, group = grpRisk)
+atrStopMult= input.float(1.5, "Stop = ATR x", minval = 0.1, step = 0.1, group = grpRisk)
+rrTarget   = input.float(2.0, "Reward:Risk target", minval = 0.5, step = 0.1, group = grpRisk,
+     tooltip = "Take-profit distance = stop distance x this. >1 keeps winners bigger than losers.")
+useTrail   = input.bool(true, "Trail stop after 1R", group = grpRisk,
+     tooltip = "Once price moves 1R in favor, trail the stop to lock profit and let winners run.")
+
+grpSession = "4) Day-Trading Session"
+useSession = input.bool(true, "Restrict to session", group = grpSession)
+sessTime   = input.session("0930-1545", "Trading window", group = grpSession,
+     tooltip = "Entries only allowed inside this window (exchange time).")
+flatTime   = input.session("1550-1600", "Force-flat window", group = grpSession,
+     tooltip = "All positions closed inside this window — no overnight risk.")
+allowLong  = input.bool(true, "Allow Longs",  group = grpSession)
+allowShort = input.bool(true, "Allow Shorts", group = grpSession)
+
+// =============================================================================
+//  CORE CALCULATIONS
+// =============================================================================
+emaFast  = ta.ema(close, emaFastLen)
+emaSlow  = ta.ema(close, emaSlowLen)
+emaTrend = ta.ema(close, emaTrendLen)
+rsi      = ta.rsi(close, rsiLen)
+atr      = ta.atr(atrLen)
+
+[macdLine, signalLine, _] = ta.macd(close, 12, 26, 9)
+macdBull = not useMacd or macdLine > signalLine
+macdBear = not useMacd or macdLine < signalLine
+
+// Volatility gate: instrument must be "alive" enough to pay for the trade.
+atrPctOfPrice = (atr / close) * 100.0
+volOk = atrPctOfPrice >= minAtrMult
+
+// Session helpers
+inSession = not useSession or not na(time(timeframe.period, sessTime))
+inFlat    = not na(time(timeframe.period, flatTime))
+
+// =============================================================================
+//  ENTRY LOGIC  (trend + momentum + volatility all aligned)
+// =============================================================================
+trendUp   = emaFast > emaSlow and close > emaTrend
+trendDown = emaFast < emaSlow and close < emaTrend
+
+crossUp   = ta.crossover(emaFast, emaSlow)
+crossDown = ta.crossunder(emaFast, emaSlow)
+
+longSetup  = allowLong  and trendUp   and (crossUp   or (close > emaFast and rsi > rsiBull)) and rsi > rsiBull and macdBull and volOk
+shortSetup = allowShort and trendDown and (crossDown or (close < emaFast and rsi < rsiBear)) and rsi < rsiBear and macdBear and volOk
+
+// =============================================================================
+//  ANTI-PENNY-TRADE CHECK
+//  Compute the take-profit distance and reject if it's too small to be worth it.
+// =============================================================================
+stopDist   = atr * atrStopMult
+targetDist = stopDist * rrTarget
+targetPct  = (targetDist / close) * 100.0
+worthIt    = targetPct >= minMovePct          // skip tiny moves
+
+// =============================================================================
+//  POSITION SIZING  (risk a fixed % of equity on the stop distance)
+// =============================================================================
+riskCapital = strategy.equity * (riskPerc / 100.0)
+qty = stopDist > 0 ? riskCapital / stopDist : na
+
+// =============================================================================
+//  ORDER EXECUTION
+// =============================================================================
+canEnter = inSession and not inFlat and strategy.position_size == 0 and worthIt and not na(qty) and qty > 0
+
+if canEnter and longSetup
+    strategy.entry("Long", strategy.long, qty = qty,
+         alert_message = "BUY {{ticker}} qty={{strategy.order.contracts}} @ {{close}}")
+
+if canEnter and shortSetup
+    strategy.entry("Short", strategy.short, qty = qty,
+         alert_message = "SELL {{ticker}} qty={{strategy.order.contracts}} @ {{close}}")
+
+// ---- Exits: stop, target, optional trail, and force-flat ----
+var float entryPrice = na
+if strategy.position_size != 0 and na(entryPrice)
+    entryPrice := strategy.position_avg_price
+if strategy.position_size == 0
+    entryPrice := na
+
+longStop   = entryPrice - stopDist
+longTarget = entryPrice + targetDist
+shortStop  = entryPrice + stopDist
+shortTarget= entryPrice - targetDist
+
+// Trailing: only start trailing once price has cleared 1R (lock in, let it run)
+longTrail  = useTrail ? high - stopDist : na
+shortTrail = useTrail ? low  + stopDist : na
+longInProfit  = strategy.position_size > 0 and close >= entryPrice + stopDist
+shortInProfit = strategy.position_size < 0 and close <= entryPrice - stopDist
+
+if strategy.position_size > 0
+    stopUse = (useTrail and longInProfit) ? math.max(longStop, longTrail) : longStop
+    strategy.exit("Long X", from_entry = "Long", stop = stopUse, limit = longTarget,
+         alert_message = "CLOSE LONG {{ticker}} @ {{close}}")
+
+if strategy.position_size < 0
+    stopUse = (useTrail and shortInProfit) ? math.min(shortStop, shortTrail) : shortStop
+    strategy.exit("Short X", from_entry = "Short", stop = stopUse, limit = shortTarget,
+         alert_message = "CLOSE SHORT {{ticker}} @ {{close}}")
+
+// Force-flat before the close — true day trading, no overnight exposure.
+if inFlat and strategy.position_size != 0
+    strategy.close_all(comment = "Session flat",
+         alert_message = "FLATTEN {{ticker}} @ {{close}}")
+
+// =============================================================================
+//  PLOTS
+// =============================================================================
+plot(emaFast,  "Fast EMA",  color = color.new(color.aqua,   0), linewidth = 1)
+plot(emaSlow,  "Slow EMA",  color = color.new(color.orange, 0), linewidth = 1)
+plot(emaTrend, "Trend EMA", color = color.new(color.gray,  20), linewidth = 2)
+
+plot(strategy.position_size > 0 ? longStop   : strategy.position_size < 0 ? shortStop   : na, "Stop",   color = color.red,   style = plot.style_linebr)
+plot(strategy.position_size > 0 ? longTarget : strategy.position_size < 0 ? shortTarget : na, "Target", color = color.green, style = plot.style_linebr)
+
+bgcolor(useSession and inSession ? color.new(color.blue, 92) : na, title = "Session")
+bgcolor(inFlat ? color.new(color.red, 88) : na, title = "Flat window")
+
+plotchar(longSetup  and canEnter, "Long setup",  "▲", location.belowbar, color.green, size = size.tiny)
+plotchar(shortSetup and canEnter, "Short setup", "▼", location.abovebar, color.red,   size = size.tiny)
