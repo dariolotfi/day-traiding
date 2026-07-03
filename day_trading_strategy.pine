@@ -9,15 +9,22 @@
 //  change timeframe, re-tune the EMA lengths and the anti-penny filters.
 //
 //  Design goals:
-//   1. Trade only when trend + momentum + volatility agree (high-quality setups)
+//   1. Trade only when trend + momentum + volatility + trend-strength +
+//      higher-timeframe direction + participation (volume) all agree.
 //   2. Skip "penny trades": a setup is ignored unless the expected move clears a
 //      configurable minimum (in % and in ATR multiples), so commissions/slippage
-//      never eat the edge.
+//      never eat the edge. Also skip abnormal volatility spikes (news events)
+//      that produce unreliable fills.
 //   3. Risk-first sizing: every entry risks a fixed % of equity; targets aim for
-//      a reward:risk multiple > 1 to maximize expectancy.
-//   4. True day trading: optional session window + force-flat before the close,
-//      so no overnight exposure.
-//   5. Paper-trading ready: works on TradingView's Paper Trading broker out of
+//      a reward:risk multiple > 1 to maximize expectancy. Stops ratchet with a
+//      chandelier (highest-high/lowest-low) ATR trail that only ever tightens,
+//      never gives back locked-in profit.
+//   4. Loss discipline: a cooldown after a losing trade, a consecutive-loss
+//      pause, and a daily-loss circuit breaker all reduce revenge-trading and
+//      tilt-driven drawdowns.
+//   5. True day trading: session window + force-flat before the close, so no
+//      overnight exposure.
+//   6. Paper-trading ready: works on TradingView's Paper Trading broker out of
 //      the box, and emits alert messages you can route to a webhook/broker.
 //
 //  HOW TO USE
@@ -51,11 +58,21 @@ emaSlowLen = input.int(21,  "Slow EMA",       minval = 1,  group = grpTrend)
 emaTrendLen= input.int(100, "Trend Filter EMA", minval = 1, group = grpTrend,
      tooltip = "Only take longs above this EMA and shorts below it. On 1m, 100 ≈ last ~1.5h of trend.")
 rsiLen     = input.int(14,  "RSI Length",     minval = 1,  group = grpTrend)
-rsiBull    = input.int(50,  "RSI Bull Threshold", minval = 1, maxval = 99, group = grpTrend)
-rsiBear    = input.int(50,  "RSI Bear Threshold", minval = 1, maxval = 99, group = grpTrend)
+rsiBull    = input.int(55,  "RSI Bull Threshold", minval = 1, maxval = 99, group = grpTrend)
+rsiBear    = input.int(45,  "RSI Bear Threshold", minval = 1, maxval = 99, group = grpTrend)
 useMacd    = input.bool(true, "Require MACD agreement", group = grpTrend)
 
-grpVol     = "2) Volatility / Anti-Penny Filter"
+grpStrength = "2) Trend Strength & Higher-TF Filter"
+useAdx     = input.bool(true, "Require minimum trend strength (ADX)", group = grpStrength,
+     tooltip = "Rejects setups in choppy/range-bound markets, where crossover systems whipsaw most.")
+adxDiLen   = input.int(14, "ADX DI Length", minval = 1, group = grpStrength)
+adxLen     = input.int(14, "ADX Smoothing", minval = 1, group = grpStrength)
+adxThresh  = input.int(20, "Min ADX", minval = 1, maxval = 100, group = grpStrength)
+useHtf     = input.bool(true, "Require higher-timeframe trend agreement", group = grpStrength)
+htfTf      = input.timeframe("15", "Higher timeframe", group = grpStrength,
+     tooltip = "Price must be on the correct side of its EMA on this timeframe too. Reduces counter-trend entries.")
+
+grpVol     = "3) Volatility / Anti-Penny Filter"
 atrLen     = input.int(14,  "ATR Length",     minval = 1,  group = grpVol)
 minMovePct = input.float(0.25, "Min expected move (% of price)", minval = 0.0, step = 0.05,
      group = grpVol,
@@ -63,16 +80,24 @@ minMovePct = input.float(0.25, "Min expected move (% of price)", minval = 0.0, s
 minAtrMult = input.float(0.06, "Min ATR (as % of price)", minval = 0.0, step = 0.01,
      group = grpVol,
      tooltip = "Require minimum per-bar volatility. On 1m charts ATR is typically 0.05-0.20% of price; below this the market is too quiet to trade profitably.")
+maxAtrMult = input.float(0.60, "Max ATR (as % of price, 0 = off)", minval = 0.0, step = 0.05,
+     group = grpVol,
+     tooltip = "Reject entries during abnormal volatility spikes (e.g. news events), where fills and stops are unreliable.")
+useVolFilter = input.bool(true, "Require above-average volume", group = grpVol,
+     tooltip = "Disable for symbols without reliable volume data (some forex/index feeds).")
+volLen     = input.int(20, "Volume MA Length", minval = 1, group = grpVol)
+minRelVol  = input.float(1.0, "Min relative volume", minval = 0.0, step = 0.1, group = grpVol,
+     tooltip = "Current volume must be at least this multiple of its moving average — confirms real participation behind the move.")
 
-grpRisk    = "3) Risk & Targets"
+grpRisk    = "4) Risk & Targets"
 riskPerc   = input.float(1.0, "Risk per trade (% of equity)", minval = 0.1, step = 0.1, group = grpRisk)
 atrStopMult= input.float(1.5, "Stop = ATR x", minval = 0.1, step = 0.1, group = grpRisk)
 rrTarget   = input.float(2.0, "Reward:Risk target", minval = 0.5, step = 0.1, group = grpRisk,
      tooltip = "Take-profit distance = stop distance x this. >1 keeps winners bigger than losers.")
 useTrail   = input.bool(true, "Trail stop after 1R", group = grpRisk,
-     tooltip = "Once price moves 1R in favor, trail the stop to lock profit and let winners run.")
+     tooltip = "Once price moves 1R in favor, lock breakeven and ratchet a chandelier (highest-high/lowest-low) ATR trail. The stop only ever tightens.")
 
-grpSession = "4) Day-Trading Session"
+grpSession = "5) Day-Trading Session"
 useSession = input.bool(true, "Restrict to session", group = grpSession)
 sessTime   = input.session("0930-1545", "Trading window", group = grpSession,
      tooltip = "Entries only allowed inside this window (exchange time).")
@@ -80,6 +105,14 @@ flatTime   = input.session("1550-1600", "Force-flat window", group = grpSession,
      tooltip = "All positions closed inside this window — no overnight risk.")
 allowLong  = input.bool(true, "Allow Longs",  group = grpSession)
 allowShort = input.bool(true, "Allow Shorts", group = grpSession)
+
+grpCtl     = "6) Loss Discipline"
+cooldownBars = input.int(5, "Cooldown bars after any exit", minval = 0, group = grpCtl,
+     tooltip = "Minimum bars to wait after closing a position before a new entry is allowed. Reduces revenge/overtrading.")
+maxConsecLosses = input.int(3, "Max consecutive losses before pause (0 = off)", minval = 0, group = grpCtl,
+     tooltip = "Stop opening new trades for the rest of the session after this many losses in a row. Resets each new day.")
+dailyLossLimitPct = input.float(3.0, "Daily loss limit (% of day's starting equity, 0 = off)", minval = 0.0, step = 0.5, group = grpCtl,
+     tooltip = "Stop opening new trades for the rest of the day once this much equity is lost. Resets each new day.")
 
 // =============================================================================
 //  CORE CALCULATIONS
@@ -94,16 +127,32 @@ atr      = ta.atr(atrLen)
 macdBull = not useMacd or macdLine > signalLine
 macdBear = not useMacd or macdLine < signalLine
 
-// Volatility gate: instrument must be "alive" enough to pay for the trade.
+// Trend strength: reject choppy/range-bound conditions where crossover systems whipsaw.
+[diPlus, diMinus, adx] = ta.dmi(adxDiLen, adxLen)
+trendStrengthOk = not useAdx or adx >= adxThresh
+
+// Higher-timeframe agreement: price vs its own EMA on a slower timeframe.
+[htfClose, htfEma] = request.security(syminfo.tickerid, htfTf, [close, ta.ema(close, emaTrendLen)], lookahead = barmerge.lookahead_off)
+htfBull = not useHtf or htfClose > htfEma
+htfBear = not useHtf or htfClose < htfEma
+
+// Volatility gate: instrument must be "alive" enough to pay for the trade, but not
+// so wild (news spike) that fills/stops become unreliable.
 atrPctOfPrice = (atr / close) * 100.0
-volOk = atrPctOfPrice >= minAtrMult
+atrMinOk = atrPctOfPrice >= minAtrMult
+atrMaxOk = maxAtrMult <= 0.0 or atrPctOfPrice <= maxAtrMult
+volatilityOk = atrMinOk and atrMaxOk
+
+// Participation gate: real volume behind the move, not a thin/illiquid print.
+relVol  = volume / ta.sma(volume, volLen)
+volumeOk = not useVolFilter or relVol >= minRelVol
 
 // Session helpers
 inSession = not useSession or not na(time(timeframe.period, sessTime))
 inFlat    = not na(time(timeframe.period, flatTime))
 
 // =============================================================================
-//  ENTRY LOGIC  (trend + momentum + volatility all aligned)
+//  ENTRY LOGIC  (trend + momentum + strength + HTF + volatility + volume all aligned)
 // =============================================================================
 trendUp   = emaFast > emaSlow and close > emaTrend
 trendDown = emaFast < emaSlow and close < emaTrend
@@ -111,8 +160,16 @@ trendDown = emaFast < emaSlow and close < emaTrend
 crossUp   = ta.crossover(emaFast, emaSlow)
 crossDown = ta.crossunder(emaFast, emaSlow)
 
-longSetup  = allowLong  and trendUp   and (crossUp   or (close > emaFast and rsi > rsiBull)) and rsi > rsiBull and macdBull and volOk
-shortSetup = allowShort and trendDown and (crossDown or (close < emaFast and rsi < rsiBear)) and rsi < rsiBear and macdBear and volOk
+triggerLong  = crossUp   or (close > emaFast and rsi > rsiBull)
+triggerShort = crossDown or (close < emaFast and rsi < rsiBear)
+
+momentumBull = rsi > rsiBull and macdBull
+momentumBear = rsi < rsiBear and macdBear
+
+longSetup  = allowLong  and trendUp   and triggerLong  and momentumBull and
+             volatilityOk and volumeOk and trendStrengthOk and htfBull
+shortSetup = allowShort and trendDown and triggerShort and momentumBear and
+             volatilityOk and volumeOk and trendStrengthOk and htfBear
 
 // =============================================================================
 //  ANTI-PENNY-TRADE CHECK
@@ -130,9 +187,34 @@ riskCapital = strategy.equity * (riskPerc / 100.0)
 qty = stopDist > 0 ? riskCapital / stopDist : na
 
 // =============================================================================
+//  LOSS DISCIPLINE  (cooldown, consecutive-loss pause, daily loss circuit breaker)
+// =============================================================================
+var float dayStartEquity = na
+newDay = na(dayStartEquity) or ta.change(time("D")) != 0
+var int   consecLosses   = na
+if newDay
+    dayStartEquity := strategy.equity
+    consecLosses    := 0
+
+if strategy.closedtrades > strategy.closedtrades[1]
+    lastProfit   = strategy.closedtrades.profit(strategy.closedtrades - 1)
+    consecLosses := lastProfit < 0 ? consecLosses + 1 : 0
+
+var int lastExitBarIdx = na
+if strategy.position_size == 0 and strategy.position_size[1] != 0
+    lastExitBarIdx := bar_index
+
+cooldownOk   = cooldownBars <= 0 or na(lastExitBarIdx) or (bar_index - lastExitBarIdx) >= cooldownBars
+consecLossOk = maxConsecLosses <= 0 or na(consecLosses) or consecLosses < maxConsecLosses
+dailyLossOk  = dailyLossLimitPct <= 0.0 or na(dayStartEquity) or
+     (strategy.equity - dayStartEquity) > -(dayStartEquity * dailyLossLimitPct / 100.0)
+riskControlsOk = cooldownOk and consecLossOk and dailyLossOk
+
+// =============================================================================
 //  ORDER EXECUTION
 // =============================================================================
-canEnter = inSession and not inFlat and strategy.position_size == 0 and worthIt and not na(qty) and qty > 0
+canEnter = inSession and not inFlat and strategy.position_size == 0 and worthIt and
+     not na(qty) and qty > 0 and riskControlsOk
 
 if canEnter and longSetup
     strategy.entry("Long", strategy.long, qty = qty,
@@ -142,32 +224,49 @@ if canEnter and shortSetup
     strategy.entry("Short", strategy.short, qty = qty,
          alert_message = "SELL {{ticker}} qty={{strategy.order.contracts}} @ {{close}}")
 
-// ---- Exits: stop, target, optional trail, and force-flat ----
+// ---- Exits: stop, target, ratcheting chandelier trail, and force-flat ----
 var float entryPrice = na
 if strategy.position_size != 0 and na(entryPrice)
     entryPrice := strategy.position_avg_price
 if strategy.position_size == 0
     entryPrice := na
 
-longStop   = entryPrice - stopDist
-longTarget = entryPrice + targetDist
-shortStop  = entryPrice + stopDist
-shortTarget= entryPrice - targetDist
+longStop    = entryPrice - stopDist
+longTarget  = entryPrice + targetDist
+shortStop   = entryPrice + stopDist
+shortTarget = entryPrice - targetDist
 
-// Trailing: only start trailing once price has cleared 1R (lock in, let it run)
-longTrail  = useTrail ? high - stopDist : na
-shortTrail = useTrail ? low  + stopDist : na
 longInProfit  = strategy.position_size > 0 and close >= entryPrice + stopDist
 shortInProfit = strategy.position_size < 0 and close <= entryPrice - stopDist
 
+// Chandelier trail: anchored to the highest high / lowest low *since entry*, not the
+// current bar alone, so a pullback after a spike can't drag the stop back down with it.
+var float longHighest = na
+var float shortLowest = na
+longHighest := strategy.position_size > 0 ? (na(longHighest) ? high : math.max(longHighest, high)) : na
+shortLowest := strategy.position_size < 0 ? (na(shortLowest) ? low  : math.min(shortLowest, low))  : na
+
+chandelierLong  = longHighest  - stopDist
+chandelierShort = shortLowest  + stopDist
+
+// The tracked stop only ever ratchets in the favorable direction — it can tighten,
+// never loosen, so locked-in profit can't be given back by a later, weaker reading.
+var float trailStop = na
 if strategy.position_size > 0
-    stopUse = (useTrail and longInProfit) ? math.max(longStop, longTrail) : longStop
-    strategy.exit("Long X", from_entry = "Long", stop = stopUse, limit = longTarget,
+    candidate = useTrail and longInProfit ? math.max(longStop, entryPrice, chandelierLong) : longStop
+    trailStop := na(trailStop) ? candidate : math.max(trailStop, candidate)
+else if strategy.position_size < 0
+    candidate = useTrail and shortInProfit ? math.min(shortStop, entryPrice, chandelierShort) : shortStop
+    trailStop := na(trailStop) ? candidate : math.min(trailStop, candidate)
+else
+    trailStop := na
+
+if strategy.position_size > 0
+    strategy.exit("Long X", from_entry = "Long", stop = trailStop, limit = longTarget,
          alert_message = "CLOSE LONG {{ticker}} @ {{close}}")
 
 if strategy.position_size < 0
-    stopUse = (useTrail and shortInProfit) ? math.min(shortStop, shortTrail) : shortStop
-    strategy.exit("Short X", from_entry = "Short", stop = stopUse, limit = shortTarget,
+    strategy.exit("Short X", from_entry = "Short", stop = trailStop, limit = shortTarget,
          alert_message = "CLOSE SHORT {{ticker}} @ {{close}}")
 
 // Force-flat before the close — true day trading, no overnight exposure.
@@ -182,11 +281,12 @@ plot(emaFast,  "Fast EMA",  color = color.new(color.aqua,   0), linewidth = 1)
 plot(emaSlow,  "Slow EMA",  color = color.new(color.orange, 0), linewidth = 1)
 plot(emaTrend, "Trend EMA", color = color.new(color.gray,  20), linewidth = 2)
 
-plot(strategy.position_size > 0 ? longStop   : strategy.position_size < 0 ? shortStop   : na, "Stop",   color = color.red,   style = plot.style_linebr)
+plot(strategy.position_size != 0 ? trailStop  : na, "Stop",   color = color.red,   style = plot.style_linebr)
 plot(strategy.position_size > 0 ? longTarget : strategy.position_size < 0 ? shortTarget : na, "Target", color = color.green, style = plot.style_linebr)
 
 bgcolor(useSession and inSession ? color.new(color.blue, 92) : na, title = "Session")
 bgcolor(inFlat ? color.new(color.red, 88) : na, title = "Flat window")
+bgcolor(not riskControlsOk ? color.new(color.purple, 85) : na, title = "Trading paused (loss discipline)")
 
 plotchar(longSetup  and canEnter, "Long setup",  "▲", location.belowbar, color.green, size = size.tiny)
 plotchar(shortSetup and canEnter, "Short setup", "▼", location.abovebar, color.red,   size = size.tiny)
