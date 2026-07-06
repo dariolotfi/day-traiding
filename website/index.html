@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ironclad — Rule-Based Intraday Strategy for TradingView</title>
+<meta name="description" content="Ironclad is a rule-based intraday strategy for TradingView that skips penny trades and low-quality setups. Trend, momentum and volatility confluence, risk-based sizing, and automated exits — verify it yourself in Strategy Tester before you pay a cent." />
+<meta name="theme-color" content="#070a0e" />
+
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Ironclad — Rule-Based Intraday Strategy for TradingView" />
+<meta property="og:description" content="No penny trades. No overtrading. A confluence-filtered intraday strategy you can verify yourself in TradingView's Strategy Tester." />
+<meta property="og:image" content="/assets/og-image.svg" />
+<meta name="twitter:card" content="summary_large_image" />
+
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <div class="container nav-inner">
+    <a href="#" class="brand">
+      <span class="brand-mark">IC</span>
+      Ironclad
+    </a>
+    <nav>
+      <ul class="nav-links">
+        <li><a href="#how-it-works">How it works</a></li>
+        <li><a href="#proof">Verify it</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </nav>
+    <div class="nav-cta">
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" title="Toggle theme">
+        <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <a href="#pricing" class="btn btn-ghost">Pricing</a>
+      <a href="#pricing" class="btn btn-primary">Get Ironclad</a>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="mobile-nav" id="mobileNav">
+  <div class="mobile-nav-head">
+    <a href="#" class="brand"><span class="brand-mark">IC</span>Ironclad</a>
+    <button class="theme-toggle" id="navClose" aria-label="Close menu">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <a href="#how-it-works">How it works</a>
+  <a href="#proof">Verify it</a>
+  <a href="#pricing">Pricing</a>
+  <a href="#faq">FAQ</a>
+  <a href="#pricing" class="btn btn-primary btn-block">Get Ironclad</a>
+</div>
+
+<main>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container hero-inner">
+      <div>
+        <span class="eyebrow"><span class="dot"></span> Pine Script v6 · Built for the 1-minute chart</span>
+        <h1>Stop taking <span class="grad">penny trades.</span><br />Start trading setups worth the risk.</h1>
+        <p class="hero-sub">Ironclad is a rule-based intraday strategy that only fires when trend, momentum and volatility all agree — and rejects any setup whose target can't clear commission and slippage. Quality over quantity, enforced by code, not willpower.</p>
+        <div class="hero-actions">
+          <a href="#pricing" class="btn btn-primary">Get instant access</a>
+          <a href="#proof" class="btn btn-ghost">Verify it yourself, free →</a>
+        </div>
+        <div class="hero-trust">
+          <span><span class="dot"></span> Works in Strategy Tester &amp; Paper Trading</span>
+          <span><span class="dot"></span> Webhook-ready for live automation</span>
+          <span><span class="dot"></span> Session-window entries, auto flat by close</span>
+        </div>
+      </div>
+
+      <div class="panel reveal">
+        <div class="panel-head">
+          <span>ironclad_strategy.pine — 1m chart</span>
+          <div class="panel-dots"><span></span><span></span><span></span></div>
+        </div>
+        <div class="chart-wrap">
+          <svg class="chart-svg" viewBox="0 0 480 200" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.35"/>
+                <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <g stroke="#232b38" stroke-width="1">
+              <line x1="0" y1="40" x2="480" y2="40"/>
+              <line x1="0" y1="90" x2="480" y2="90"/>
+              <line x1="0" y1="140" x2="480" y2="140"/>
+            </g>
+            <path d="M0,150 L30,140 L60,155 L90,120 L120,130 L150,90 L180,100 L210,70 L240,85 L270,60 L300,75 L330,50 L360,65 L390,40 L420,55 L450,30 L480,45 L480,200 L0,200 Z" fill="url(#areaFill)"/>
+            <path d="M0,150 L30,140 L60,155 L90,120 L120,130 L150,90 L180,100 L210,70 L240,85 L270,60 L300,75 L330,50 L360,65 L390,40 L420,55 L450,30 L480,45" fill="none" stroke="#22d3ee" stroke-width="2.5"/>
+            <circle cx="150" cy="90" r="5" fill="#0c1118" stroke="#22c55e" stroke-width="2"/>
+            <text x="140" y="78" fill="#22c55e" font-size="10" font-family="monospace">LONG</text>
+            <circle cx="330" cy="50" r="5" fill="#0c1118" stroke="#ef4444" stroke-width="2"/>
+            <text x="322" y="38" fill="#ef4444" font-size="10" font-family="monospace">EXIT</text>
+          </svg>
+        </div>
+        <div class="panel-stats">
+          <div class="panel-stat">
+            <div class="label">Reward:Risk</div>
+            <div class="value up">2.0×</div>
+          </div>
+          <div class="panel-stat">
+            <div class="label">Risk / trade</div>
+            <div class="value">1.0%</div>
+          </div>
+          <div class="panel-stat">
+            <div class="label">Min move filter</div>
+            <div class="value">0.25%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ticker-strip">
+    <div class="ticker-track" id="tickerTrack">
+      <span>Trend + Momentum + Volatility confluence</span>
+      <span>·</span>
+      <span>Anti-penny-trade filter</span>
+      <span>·</span>
+      <span>ATR-based position sizing</span>
+      <span>·</span>
+      <span>Trailing stop after 1R</span>
+      <span>·</span>
+      <span>Auto flatten before close</span>
+      <span>·</span>
+      <span>Webhook alerts for automation</span>
+      <span>·</span>
+    </div>
+  </div>
+
+  <!-- PROBLEM -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">The problem</span>
+        <h2>Most retail day traders don't blow up on bad ideas. They blow up on good ideas, over-traded.</h2>
+        <p>Scalping every flicker on a 1-minute chart racks up commissions and slippage faster than small edges can pay for it. Discretionary traders know the rule — "let winners run, cut losers, don't force it" — and break it anyway, every session, under pressure.</p>
+      </div>
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="card-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
+          </div>
+          <h3>Death by a thousand cuts</h3>
+          <p>Dozens of tiny trades a day where commission and slippage quietly eat the edge before it can compound.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>
+          </div>
+          <h3>Fixed size, variable risk</h3>
+          <p>Trading the same share/contract count in calm and volatile markets means risk swings wildly trade to trade.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="9"/></svg>
+          </div>
+          <h3>No hard stop on the day</h3>
+          <p>Overnight gap risk and "just one more trade" into the close turn a good day into a bad week.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="section" id="how-it-works" style="background:var(--bg-alt); border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">How Ironclad works</span>
+        <h2>Four rules, enforced every bar, with no exceptions</h2>
+        <p>Ironclad is a fully rule-based Pine Script v6 strategy — the same logic runs every session, whether you're calm, tilted, or not even watching.</p>
+      </div>
+      <div class="grid grid-4">
+        <div class="card">
+          <span class="step-num">01</span>
+          <h3>Confluence engine</h3>
+          <p>Fast/Slow EMA trend, filtered by a 200-EMA regime, plus RSI and optional MACD agreement. All three must line up before an order is even considered.</p>
+        </div>
+        <div class="card">
+          <span class="step-num">02</span>
+          <h3>Anti-penny-trade filter</h3>
+          <p>A setup is rejected unless the take-profit distance clears a minimum expected move — and unless ATR shows the market isn't too quiet to bother with.</p>
+        </div>
+        <div class="card">
+          <span class="step-num">03</span>
+          <h3>Risk-based sizing</h3>
+          <p>Every trade risks a fixed % of equity based on the ATR stop distance, so size adapts to volatility instead of staying fixed.</p>
+        </div>
+        <div class="card">
+          <span class="step-num">04</span>
+          <h3>Trail, target, flatten</h3>
+          <p>2:1 reward:risk targets by default, a trailing stop kicks in after 1R, and every position is force-closed before the session ends. No overnight risk.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROOF / TRANSPARENCY -->
+  <section class="section" id="proof">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">No fake screenshots</span>
+        <h2>Don't take our word for it. Backtest it yourself, free, before you pay anything.</h2>
+        <p>Every "signals" service on the internet shows you a cherry-picked equity curve. Ironclad ships as readable Pine Script that runs directly in TradingView's own Strategy Tester — on your market, your timeframe, your commission and slippage assumptions.</p>
+      </div>
+      <div class="proof reveal">
+        <div>
+          <h3 style="margin-bottom:18px;">Three minutes to your own numbers</h3>
+          <ol class="proof-steps">
+            <li><span class="n">01</span> Open TradingView → Pine Editor, paste the strategy script.</li>
+            <li><span class="n">02</span> Click <strong style="color:var(--text)">Add to chart</strong> and switch to the 1-minute timeframe.</li>
+            <li><span class="n">03</span> Open the <strong style="color:var(--text)">Strategy Tester</strong> tab — net profit, win rate, profit factor, drawdown and the full trade list update live.</li>
+            <li><span class="n">04</span> Adjust <span class="mono">initial_capital</span>, commission and slippage to match your real broker for a realistic read.</li>
+          </ol>
+          <p class="note">Backtested and hypothetical performance do not guarantee future results. This is educational software, not financial advice — see our <a href="legal/risk-disclosure.html" style="color:var(--accent)">Risk Disclosure</a>.</p>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <span>Strategy Tester — what you'll see</span>
+          </div>
+          <div style="padding:20px;">
+            <div class="grid grid-2" style="gap:14px;">
+              <div class="card" style="padding:16px;">
+                <div class="label mono" style="font-size:11px;color:var(--text-faint);text-transform:uppercase;">Net profit</div>
+                <div class="mono" style="font-size:20px;font-weight:700;">Your result</div>
+              </div>
+              <div class="card" style="padding:16px;">
+                <div class="label mono" style="font-size:11px;color:var(--text-faint);text-transform:uppercase;">Profit factor</div>
+                <div class="mono" style="font-size:20px;font-weight:700;">Your result</div>
+              </div>
+              <div class="card" style="padding:16px;">
+                <div class="label mono" style="font-size:11px;color:var(--text-faint);text-transform:uppercase;">Win rate</div>
+                <div class="mono" style="font-size:20px;font-weight:700;">Your result</div>
+              </div>
+              <div class="card" style="padding:16px;">
+                <div class="label mono" style="font-size:11px;color:var(--text-faint);text-transform:uppercase;">Max drawdown</div>
+                <div class="mono" style="font-size:20px;font-weight:700;">Your result</div>
+              </div>
+            </div>
+            <p class="note" style="margin-top:16px;">We intentionally don't publish "our" numbers here — your market, your session, your broker fees will all change the result. Run it and see.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPATIBILITY -->
+  <section class="section" style="padding-top:0;">
+    <div class="container">
+      <div class="compat-row reveal">
+        <div class="compat-chip">TradingView Pine Script v6</div>
+        <div class="compat-chip">Strategy Tester (backtest)</div>
+        <div class="compat-chip">Paper Trading (forward test)</div>
+        <div class="compat-chip">Webhook alerts → your broker/bridge</div>
+        <div class="compat-chip">Equities · Futures · Crypto · Forex</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section class="section" id="pricing" style="background:var(--bg-alt); border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Pricing</span>
+        <h2>Simple tiers. Cancel anytime.</h2>
+        <p>Every tier includes the full strategy script and setup guide. Higher tiers add support, tuning and automation help.</p>
+      </div>
+
+      <div class="pricing-toggle">
+        <span id="monthlyLabel" style="color:var(--text);">Monthly</span>
+        <div class="switch" id="billingSwitch" role="button" aria-label="Toggle annual billing"></div>
+        <span id="annualLabel">Annual</span>
+        <span class="save-badge">Save ~17%</span>
+      </div>
+
+      <div class="grid grid-3">
+        <div class="price-card reveal">
+          <h3>Starter</h3>
+          <p class="desc">For traders who want the script and to run it themselves.</p>
+          <div class="price-amount"><span class="num">$<span class="price-value" data-monthly="47" data-annual="39">47</span></span><span class="per">/ mo</span></div>
+          <ul class="price-features">
+            <li>✓ Full Ironclad Pine Script v6 source</li>
+            <li>✓ Setup &amp; configuration guide</li>
+            <li>✓ Strategy Tester + Paper Trading walkthrough</li>
+            <li>✓ Minor updates &amp; bug fixes</li>
+            <li>✓ Community access (read-only)</li>
+          </ul>
+          <a href="#" class="btn btn-ghost btn-block" data-plan="starter">Get Starter</a>
+        </div>
+
+        <div class="price-card featured reveal">
+          <span class="price-badge">MOST POPULAR</span>
+          <h3>Pro</h3>
+          <p class="desc">For traders who want to tune it to their own market and automate execution.</p>
+          <div class="price-amount"><span class="num">$<span class="price-value" data-monthly="97" data-annual="80">97</span></span><span class="per">/ mo</span></div>
+          <ul class="price-features">
+            <li>✓ Everything in Starter</li>
+            <li>✓ Webhook → broker automation setup help</li>
+            <li>✓ Per-market parameter tuning guide</li>
+            <li>✓ Quarterly strategy review &amp; updates</li>
+            <li>✓ Full community access + priority support</li>
+          </ul>
+          <a href="#" class="btn btn-primary btn-block" data-plan="pro">Get Pro</a>
+        </div>
+
+        <div class="price-card reveal">
+          <h3>Lifetime</h3>
+          <p class="desc">Pay once, own access forever. No renewals.</p>
+          <div class="price-amount"><span class="num">$997</span></div>
+          <div class="price-strike">vs. $1,164/yr on Pro</div>
+          <ul class="price-features">
+            <li>✓ Everything in Pro, forever</li>
+            <li>✓ 1:1 onboarding call (45 min)</li>
+            <li>✓ Custom risk-profile tuning session</li>
+            <li>✓ All future major version upgrades</li>
+          </ul>
+          <a href="#" class="btn btn-ghost btn-block" data-plan="lifetime">Get Lifetime</a>
+        </div>
+      </div>
+      <p class="text-center" style="margin-top:28px; font-size:13px; color:var(--text-faint);">7-day money-back guarantee if the setup guide doesn't get you running. See <a href="legal/terms.html" style="color:var(--accent)">Terms</a>.</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq">
+    <div class="container" style="max-width:760px;">
+      <div class="section-head">
+        <span class="eyebrow">FAQ</span>
+        <h2>Questions, answered plainly</h2>
+      </div>
+      <div id="faqList">
+        <div class="faq-item">
+          <button class="faq-q">Is this financial advice, or a guaranteed way to make money?<span class="icon">+</span></button>
+          <div class="faq-a"><div class="faq-a-inner">No. Ironclad is educational software: a rule-based strategy you run yourself. Backtested and hypothetical results do not guarantee future performance, and trading carries real risk of loss. Please read our <a href="legal/risk-disclosure.html" style="color:var(--accent)">Risk Disclosure</a> before purchasing.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">What do I need to run it?<span class="icon">+</span></button>
+          <div class="faq-a"><div class="faq-a-inner">A TradingView account that supports Pine Script v6 strategies (a paid plan is required for live alerts/webhooks — the free plan works for backtesting in Strategy Tester). No coding experience needed to use it as-is.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">Can I automate live execution?<span class="icon">+</span></button>
+          <div class="faq-a"><div class="faq-a-inner">Yes. The strategy emits an alert message with ticker, side, quantity and price on every order. Point that alert's webhook at a broker or bridge that accepts TradingView webhooks to automate execution. Pro and Lifetime include setup help for this.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">What markets and timeframes does it work on?<span class="icon">+</span></button>
+          <div class="faq-a"><div class="faq-a-inner">Defaults are tuned for a 1-minute chart on liquid, volatile intraday instruments — equities, futures, crypto and forex. Pro includes a guide for re-tuning the EMA/RSI/ATR parameters to other timeframes and instruments.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">How is this different from typical "signals" services?<span class="icon">+</span></button>
+          <div class="faq-a"><div class="faq-a-inner">You get the actual script, not a black-box signal feed, and you can verify every claim yourself in TradingView's own Strategy Tester before paying for anything beyond Starter. No cherry-picked screenshots.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">What's the refund policy?<span class="icon">+</span></button>
+          <div class="faq-a"><div class="faq-a-inner">7 days, no questions asked, if you can't get the strategy running with our setup guide. See full terms in our <a href="legal/terms.html" style="color:var(--accent)">Terms of Service</a>.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEAD CAPTURE -->
+  <section class="section" style="padding-top:0;">
+    <div class="container">
+      <div class="lead reveal">
+        <div>
+          <span class="eyebrow">Not ready to buy?</span>
+          <h2 style="font-size:28px;">Get the free setup checklist</h2>
+          <p>A 1-page PDF checklist for installing Ironclad, wiring up Strategy Tester and Paper Trading, and reading the trade list correctly — no purchase required.</p>
+          <form class="lead-form" id="leadForm" action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
+            <input type="email" name="email" placeholder="you@email.com" required />
+            <button type="submit" class="btn btn-primary">Send it to me</button>
+          </form>
+          <div class="form-note">No spam. Unsubscribe anytime. We'll only email you about Ironclad.</div>
+          <div class="form-success" id="formSuccess">Check your inbox — the checklist is on its way.</div>
+        </div>
+        <div class="panel" style="padding:24px;">
+          <ul class="proof-steps" style="border:none;">
+            <li><span class="n">✓</span> Pine Editor install steps</li>
+            <li><span class="n">✓</span> Strategy Tester walkthrough</li>
+            <li><span class="n">✓</span> Paper Trading alert setup</li>
+            <li><span class="n">✓</span> How to read the trade list</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="container">
+    <div class="disclaimer-box">
+      <strong style="color:var(--text);">Risk disclosure:</strong> Ironclad is educational software, not financial advice. Trading involves substantial risk of loss and is not suitable for all investors. Backtested and hypothetical performance results have inherent limitations and do not guarantee future results. Only trade with capital you can afford to lose.
+    </div>
+    <div class="footer-grid">
+      <div class="footer-col">
+        <a href="#" class="brand"><span class="brand-mark">IC</span>Ironclad</a>
+        <p style="margin-top:14px; font-size:14px;">A rule-based intraday strategy for TradingView. Built for traders who'd rather verify than trust.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#proof">Verify it</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="legal/terms.html">Terms of Service</a></li>
+          <li><a href="legal/privacy.html">Privacy Policy</a></li>
+          <li><a href="legal/risk-disclosure.html">Risk Disclosure</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="mailto:support@ironclad.example">support@ironclad.example</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year"></span> Ironclad Trading Systems. All rights reserved.</span>
+      <span>Not affiliated with or endorsed by TradingView.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>

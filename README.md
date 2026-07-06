@@ -1,5 +1,9 @@
 # Profit-Maximizer Day Trading Strategy (TradingView / Pine Script v6)
 
+> Looking for the sales site that monetizes this strategy? See
+> [`website/`](website/) — a ready-to-launch landing page ("Ironclad") with
+> pricing, checkout wiring, and legal templates.
+
 A calculated, rule-based **intraday strategy** for TradingView that places
 buy/sell orders and manages exits automatically. It is built to capture
 **meaningful moves, not penny/scalp trades** — every setup must clear a minimum
