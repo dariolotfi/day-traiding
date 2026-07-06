@@ -1,8 +1,8 @@
 # Profit-Maximizer Day Trading Strategy (TradingView / Pine Script v6)
 
-> Looking for the sales site that monetizes this strategy? See
-> [`website/`](website/) — a ready-to-launch landing page ("Ironclad") with
-> pricing, checkout wiring, and legal templates.
+> This repo also contains an unrelated, ready-to-launch website in
+> [`website/`](website/) — "CoverTail", an independent pet insurance
+> comparison/affiliate site (not connected to the trading strategy below).
 
 A calculated, rule-based **intraday strategy** for TradingView that places
 buy/sell orders and manages exits automatically. It is built to capture
