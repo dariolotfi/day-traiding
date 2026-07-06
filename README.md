@@ -15,6 +15,15 @@ messages you can route to a webhook/broker for live automation.
 
 ---
 
+## Website
+
+[`web/`](web/) contains **AlphaForge**, a Next.js marketing/subscription site
+that productizes this strategy (tiered plans, Stripe checkout, setup docs,
+FAQ, blog, and legal pages). See [`web/README.md`](web/README.md) to run or
+deploy it.
+
+---
+
 ## What it does
 
 - **Trades only high-quality setups** — requires trend + momentum + volatility

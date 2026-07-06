@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #070b14;
+  color: #e2e8f0;
+}
+
+::selection {
+  background-color: rgba(34, 197, 94, 0.35);
+  color: #f8fafc;
+}
+
+.container-page {
+  @apply mx-auto w-full max-w-6xl px-6;
+}
+
+.card {
+  @apply rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm;
+}
+
+.btn-primary {
+  @apply inline-flex items-center justify-center rounded-lg bg-edge-emerald px-5 py-3 text-sm font-semibold text-ink-950 transition hover:bg-emerald-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-edge-emerald focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950;
+}
+
+.btn-secondary {
+  @apply inline-flex items-center justify-center rounded-lg border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-slate-100 transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40;
+}
+
+.prose-invert-custom h1 {
+  @apply text-3xl font-bold tracking-tight text-white sm:text-4xl;
+}
+.prose-invert-custom h2 {
+  @apply mt-10 text-2xl font-bold tracking-tight text-white;
+}
+.prose-invert-custom h3 {
+  @apply mt-8 text-xl font-semibold text-white;
+}
+.prose-invert-custom p {
+  @apply mt-4 leading-7 text-slate-300;
+}
+.prose-invert-custom ul {
+  @apply mt-4 list-disc space-y-2 pl-6 text-slate-300;
+}
+.prose-invert-custom ol {
+  @apply mt-4 list-decimal space-y-2 pl-6 text-slate-300;
+}
+.prose-invert-custom code {
+  @apply rounded bg-white/10 px-1.5 py-0.5 font-mono text-sm text-emerald-300;
+}
+.prose-invert-custom pre {
+  @apply mt-4 overflow-x-auto rounded-xl border border-white/10 bg-black/40 p-4 text-sm;
+}
+.prose-invert-custom a {
+  @apply text-emerald-400 underline underline-offset-2 hover:text-emerald-300;
+}
