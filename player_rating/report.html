@@ -1,0 +1,284 @@
+<title>FIFA WC2026 Player Data — Cleaning &amp; Prediction Report</title>
+<style>
+  .viz-root {
+    --surface-1:      #fcfcfb;
+    --page:           #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --grid:           #e1e0d9;
+    --baseline:       #c3c2b7;
+    --border:         rgba(11,11,11,0.10);
+    --series-1:       #2a78d6; /* Ridge */
+    --series-2:       #1baf7a; /* HistGBM */
+    --warn-bg:        #fff8ec;
+    --warn-border:    #eda100;
+    --warn-text:      #7a5400;
+    --good:           #0ca30c;
+    --critical:       #d03b3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    .viz-root {
+      --surface-1:      #1a1a19;
+      --page:           #0d0d0d;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --grid:           #2c2c2a;
+      --baseline:       #383835;
+      --border:         rgba(255,255,255,0.10);
+      --series-1:       #3987e5;
+      --series-2:       #199e70;
+      --warn-bg:        #2a2310;
+      --warn-border:    #c98500;
+      --warn-text:      #e8b74d;
+      --good:           #0ca30c;
+      --critical:       #e66767;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    --surface-1:      #1a1a19;
+    --page:           #0d0d0d;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #898781;
+    --grid:           #2c2c2a;
+    --baseline:       #383835;
+    --border:         rgba(255,255,255,0.10);
+    --series-1:       #3987e5;
+    --series-2:       #199e70;
+    --warn-bg:        #2a2310;
+    --warn-border:    #c98500;
+    --warn-text:      #e8b74d;
+    --good:           #0ca30c;
+    --critical:       #e66767;
+  }
+  :root[data-theme="light"] .viz-root {
+    --surface-1:      #fcfcfb;
+    --page:           #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --grid:           #e1e0d9;
+    --baseline:       #c3c2b7;
+    --border:         rgba(11,11,11,0.10);
+    --series-1:       #2a78d6;
+    --series-2:       #1baf7a;
+    --warn-bg:        #fff8ec;
+    --warn-border:    #eda100;
+    --warn-text:      #7a5400;
+    --good:           #0ca30c;
+    --critical:       #d03b3b;
+  }
+
+  .viz-root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page);
+    color: var(--text-primary);
+    padding: 8px 0 48px 0;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  .viz-root h1 { font-size: 22px; font-weight: 650; margin: 4px 0 4px; }
+  .viz-root .subtitle { color: var(--text-secondary); font-size: 14px; margin-bottom: 28px; line-height: 1.5; }
+  .viz-root h2 { font-size: 16px; font-weight: 650; margin: 0 0 4px; }
+  .viz-root .section-note { color: var(--text-secondary); font-size: 13px; margin: 0 0 16px; line-height: 1.5; }
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    margin-bottom: 20px;
+  }
+
+  /* stat tile grid */
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  @media (max-width: 640px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .tile .label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+  .tile .value { font-size: 24px; font-weight: 650; color: var(--text-primary); }
+  .tile .sub { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
+
+  /* bar chart */
+  .chart-legend { display: flex; gap: 18px; margin-bottom: 14px; font-size: 12.5px; color: var(--text-secondary); }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .group { margin-bottom: 18px; }
+  .group:last-child { margin-bottom: 0; }
+  .group-label { font-size: 13px; color: var(--text-primary); margin-bottom: 6px; font-weight: 550; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+  .bar-row .bar-name { width: 78px; flex-shrink: 0; font-size: 12px; color: var(--text-secondary); text-align: right; }
+  .bar-track { position: relative; flex: 1; height: 20px; }
+  .bar-track .grid-line { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--grid); }
+  .bar-fill {
+    position: relative;
+    height: 16px;
+    margin-top: 2px;
+    border-radius: 0 4px 4px 0;
+    transition: width 0.2s;
+  }
+  .bar-value { font-size: 12px; color: var(--text-primary); margin-left: 8px; font-variant-numeric: tabular-nums; width: 46px; flex-shrink: 0; }
+  .baseline-axis { border-left: 1px solid var(--baseline); height: 0; margin-left: 88px; }
+
+  .callout {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--warn-text);
+    line-height: 1.55;
+    margin-top: 4px;
+  }
+  .callout b { color: var(--warn-text); }
+
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 4px; }
+  table.data-table th, table.data-table td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+  table.data-table th:first-child, table.data-table td:first-child { text-align: left; font-variant-numeric: normal; }
+  table.data-table th { color: var(--text-muted); font-weight: 550; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.03em; }
+  table.data-table td { color: var(--text-primary); }
+  details summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); margin-top: 10px; }
+
+  .issue-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .issue-table td, .issue-table th { padding: 8px 10px; border-bottom: 1px solid var(--grid); text-align: left; vertical-align: top; line-height: 1.45; }
+  .issue-table th { color: var(--text-muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .issue-table td.n { white-space: nowrap; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+  footer.note { font-size: 12px; color: var(--text-muted); margin-top: 8px; text-align: center; }
+</style>
+
+<div class="viz-root">
+  <h1>FIFA World Cup 2026 Player Performance — Cleaning &amp; Prediction Report</h1>
+  <p class="subtitle">
+    54,600 player-match rows &middot; 1,248 players &middot; 75 columns. The file is synthetically
+    generated and has several internally-inconsistent fields — this report audits them, fixes what
+    can be fixed, and measures the effect on two prediction targets: <b>match-level player rating</b>
+    and <b>player market value</b>.
+  </p>
+
+  <h2>Data quality issues found</h2>
+  <p class="section-note">No missing values or duplicate rows. Per-player bio fields (name, age, height, position, market value…) are 100% consistent across a player's own rows. The issues are all in derived/aggregate fields:</p>
+  <div class="card">
+    <table class="issue-table">
+      <tr><th>Issue</th><th>Scale</th><th>Fix</th></tr>
+      <tr>
+        <td>Bench rows: <code>minutes_played&nbsp;=&nbsp;0</code>, every stat incl. rating is 0</td>
+        <td class="n">23,042 / 54,600 rows (42.2%)</td>
+        <td>Flagged, excluded from rating-model training (trivial 0→0, not signal)</td>
+      </tr>
+      <tr>
+        <td><code>total_goals/assists/minutes_tournament</code> don't match the sum of a player's own match rows in this file</td>
+        <td class="n">minutes off for 1,248/1,248 players; goals off for 829/1,248</td>
+        <td>Recomputed as real sums over the match rows present</td>
+      </tr>
+      <tr>
+        <td><code>performance_score</code> &amp; 7 other composite scores correlate 0.90–0.93 with <code>player_rating</code> (near-duplicate of the target)</td>
+        <td class="n">8 columns</td>
+        <td>Excluded from model features (would be leakage)</td>
+      </tr>
+      <tr>
+        <td><code>goals &gt; shots_on_target</code>, or a goal with 0 shots (logically impossible)</td>
+        <td class="n">2,254 and 851 rows</td>
+        <td>Shot counts lifted to stay &ge; goals scored</td>
+      </tr>
+      <tr>
+        <td><code>pass_accuracy</code> disagrees with <code>successful/total passes</code> by &gt;5 points</td>
+        <td class="n">3,865 / 31,504 rows with passes (12.3%)</td>
+        <td>Recomputed from raw counts</td>
+      </tr>
+    </table>
+  </div>
+
+  <h2>Predicting match-level player rating</h2>
+  <p class="section-note">Ridge (linear) and HistGBM (nonlinear), same 31,558 played-rows, same 80/20 split — only feature quality changes across A/B/C.</p>
+  <div class="card">
+    <div class="chart-legend">
+      <span class="legend-item"><span class="swatch" style="background:var(--series-1)"></span>Ridge (linear)</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--series-2)"></span>HistGBM (nonlinear)</span>
+    </div>
+
+    <div class="group">
+      <div class="group-label">A — raw fields (as shipped)</div>
+      <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:70.2%;background:var(--series-1)"></div></div><span class="bar-value">0.203</span></div>
+      <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:73.3%;background:var(--series-2)"></div></div><span class="bar-value">0.212</span></div>
+    </div>
+    <div class="group">
+      <div class="group-label">B — consistency bugs fixed</div>
+      <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:70.1%;background:var(--series-1)"></div></div><span class="bar-value">0.203</span></div>
+      <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:73.1%;background:var(--series-2)"></div></div><span class="bar-value">0.211</span></div>
+    </div>
+    <div class="group">
+      <div class="group-label">C — + efficiency ratios &amp; per-90 rates</div>
+      <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:78.4%;background:var(--series-1)"></div></div><span class="bar-value"><b>0.227</b></span></div>
+      <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:79.7%;background:var(--series-2)"></div></div><span class="bar-value"><b>0.230</b></span></div>
+    </div>
+    <div class="baseline-axis"></div>
+    <div style="margin-left:88px;font-size:11px;color:var(--text-muted);margin-top:4px;">R&sup2; on held-out test rows (bar length scaled to 0–0.29)</div>
+
+    <div class="callout" style="margin-top:16px;">
+      <b>Pitfall, not a win:</b> training the same features on the full file — including the 42.2% bench
+      rows — pushes R&sup2; to <b>0.967 (Ridge) / 0.976 (HistGBM)</b>. That's the model learning
+      "0 minutes played &rarr; rating 0" on nearly half the data, not predicting real performance.
+      Excluded from every result above.
+    </div>
+  </div>
+
+  <h2>Predicting market value</h2>
+  <p class="section-note">Player-level table (1,248 players), target modeled as log(market value). Same split across A/B/C.</p>
+  <div class="card">
+    <div class="chart-legend">
+      <span class="legend-item"><span class="swatch" style="background:var(--series-1)"></span>Ridge (linear)</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--series-2)"></span>HistGBM (nonlinear)</span>
+    </div>
+
+    <div class="group">
+      <div class="group-label">A — original fabricated tournament totals</div>
+      <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:13.2%;background:var(--series-1)"></div></div><span class="bar-value">0.096</span></div>
+      <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:0%;background:var(--series-2)"></div></div><span class="bar-value">&minus;0.06</span></div>
+    </div>
+    <div class="group">
+      <div class="group-label">B — recomputed real totals</div>
+      <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:43.4%;background:var(--series-1)"></div></div><span class="bar-value">0.315</span></div>
+      <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:28.8%;background:var(--series-2)"></div></div><span class="bar-value">0.209</span></div>
+    </div>
+    <div class="group">
+      <div class="group-label">C — real totals + engineered performance features</div>
+      <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--series-1)"></div></div><span class="bar-value"><b>0.726</b></span></div>
+      <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:92.5%;background:var(--series-2)"></div></div><span class="bar-value"><b>0.671</b></span></div>
+    </div>
+    <div class="baseline-axis"></div>
+    <div style="margin-left:88px;font-size:11px;color:var(--text-muted);margin-top:4px;">R&sup2; (log market value) on held-out test players (bar length scaled to 0–0.73)</div>
+
+    <div class="callout" style="margin-top:16px;">
+      <b>The original totals actively hurt:</b> a model trained on the fabricated <code>total_*</code> columns
+      does worse than guessing the mean in EUR terms (R&sup2;&nbsp;=&nbsp;&minus;0.10). Recomputing them from
+      real match data plus engineered performance features (avg rating, shot/aerial efficiency, top
+      speed, goals/assists per 90) lifts R&sup2; to 0.73 and cuts mean absolute error from
+      <b>&euro;18.2M to &euro;10.9M</b> — the largest gain in this whole exercise, from data quality
+      and features alone.
+    </div>
+  </div>
+
+  <h2>All metrics</h2>
+  <div class="card">
+    <table class="data-table">
+      <tr><th>Target</th><th>Run</th><th>Model</th><th>R&sup2;</th><th>MAE</th></tr>
+      <tr><td>player_rating</td><td>A raw</td><td>Ridge</td><td>0.203</td><td>0.523</td></tr>
+      <tr><td>player_rating</td><td>A raw</td><td>HistGBM</td><td>0.212</td><td>0.521</td></tr>
+      <tr><td>player_rating</td><td>B fixed</td><td>Ridge</td><td>0.203</td><td>0.523</td></tr>
+      <tr><td>player_rating</td><td>B fixed</td><td>HistGBM</td><td>0.211</td><td>0.521</td></tr>
+      <tr><td>player_rating</td><td>C engineered</td><td>Ridge</td><td>0.227</td><td>0.516</td></tr>
+      <tr><td>player_rating</td><td>C engineered</td><td>HistGBM</td><td>0.230</td><td>0.514</td></tr>
+      <tr><td>player_rating</td><td>D + bench rows (pitfall)</td><td>Ridge</td><td>0.967</td><td>0.367</td></tr>
+      <tr><td>player_rating</td><td>D + bench rows (pitfall)</td><td>HistGBM</td><td>0.976</td><td>0.301</td></tr>
+      <tr><td>market_value_eur (log)</td><td>A fabricated totals</td><td>Ridge</td><td>0.096</td><td>&euro;18.2M</td></tr>
+      <tr><td>market_value_eur (log)</td><td>A fabricated totals</td><td>HistGBM</td><td>&minus;0.061</td><td>&euro;19.4M</td></tr>
+      <tr><td>market_value_eur (log)</td><td>B real totals</td><td>Ridge</td><td>0.315</td><td>&euro;15.9M</td></tr>
+      <tr><td>market_value_eur (log)</td><td>B real totals</td><td>HistGBM</td><td>0.209</td><td>&euro;17.2M</td></tr>
+      <tr><td>market_value_eur (log)</td><td>C real + engineered</td><td>Ridge</td><td>0.726</td><td>&euro;10.9M</td></tr>
+      <tr><td>market_value_eur (log)</td><td>C real + engineered</td><td>HistGBM</td><td>0.671</td><td>&euro;10.8M</td></tr>
+    </table>
+  </div>
+
+  <footer class="note">Full methodology, code and file list: <code>player_rating/REPORT.md</code>, <code>clean_data.py</code>, <code>train_models.py</code> in the repository.</footer>
+</div>
