@@ -26,18 +26,14 @@ from the fabricated `total_*` columns in the original file against the
 one rebuilt from real per-player sums over their match rows (see
 clean_data.py for why the originals don't add up).
 
-Every run uses the same three model families: Ridge (linear baseline),
-HistGradientBoostingRegressor (nonlinear tree ensemble), and a small
-feedforward neural network (PyTorch, trained with Adam + dropout + early
-stopping) - 80/20 train/test split, random_state=42 throughout for
-reproducibility.
+Every run uses the same two model families: Ridge (linear baseline) and
+HistGradientBoostingRegressor (nonlinear), 80/20 train/test split,
+random_state=42 throughout for reproducibility.
 """
 import json
 
 import numpy as np
 import pandas as pd
-import torch
-from sklearn.base import BaseEstimator, RegressorMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import Ridge
@@ -45,90 +41,8 @@ from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_err
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
-from torch import nn
 
 RANDOM_STATE = 42
-torch.manual_seed(RANDOM_STATE)
-
-
-class TorchMLPRegressor(BaseEstimator, RegressorMixin):
-    """Small feedforward neural network wrapped to fit sklearn's Pipeline API.
-
-    Architecture: Linear -> ReLU -> Dropout, repeated per hidden layer, then a
-    single linear output unit. Trained with Adam + MSE loss and early-stopped
-    on an internal validation split so it doesn't just memorize the (small)
-    market-value training set.
-    """
-
-    def __init__(self, hidden_dims=(128, 64), dropout=0.2, lr=1e-3,
-                 weight_decay=1e-5, epochs=300, batch_size=256, patience=20,
-                 random_state=RANDOM_STATE):
-        self.hidden_dims = hidden_dims
-        self.dropout = dropout
-        self.lr = lr
-        self.weight_decay = weight_decay
-        self.epochs = epochs
-        self.batch_size = batch_size
-        self.patience = patience
-        self.random_state = random_state
-
-    def _build_model(self, in_dim):
-        layers = []
-        prev = in_dim
-        for h in self.hidden_dims:
-            layers += [nn.Linear(prev, h), nn.ReLU(), nn.Dropout(self.dropout)]
-            prev = h
-        layers.append(nn.Linear(prev, 1))
-        return nn.Sequential(*layers)
-
-    def fit(self, X, y):
-        torch.manual_seed(self.random_state)
-        X = np.asarray(X, dtype=np.float32)
-        y = np.asarray(y, dtype=np.float32).reshape(-1, 1)
-        X_tr, X_val, y_tr, y_val = train_test_split(
-            X, y, test_size=0.1, random_state=self.random_state
-        )
-
-        self.model_ = self._build_model(X.shape[1])
-        opt = torch.optim.Adam(self.model_.parameters(), lr=self.lr, weight_decay=self.weight_decay)
-        loss_fn = nn.MSELoss()
-
-        X_tr_t, y_tr_t = torch.from_numpy(X_tr), torch.from_numpy(y_tr)
-        X_val_t, y_val_t = torch.from_numpy(X_val), torch.from_numpy(y_val)
-
-        best_val, best_state, patience_left = float("inf"), None, self.patience
-        n = X_tr_t.shape[0]
-        for _ in range(self.epochs):
-            self.model_.train()
-            perm = torch.randperm(n)
-            for start in range(0, n, self.batch_size):
-                idx = perm[start:start + self.batch_size]
-                opt.zero_grad()
-                loss = loss_fn(self.model_(X_tr_t[idx]), y_tr_t[idx])
-                loss.backward()
-                opt.step()
-
-            self.model_.eval()
-            with torch.no_grad():
-                val_loss = loss_fn(self.model_(X_val_t), y_val_t).item()
-            if val_loss < best_val - 1e-6:
-                best_val = val_loss
-                best_state = {k: v.clone() for k, v in self.model_.state_dict().items()}
-                patience_left = self.patience
-            else:
-                patience_left -= 1
-                if patience_left <= 0:
-                    break
-
-        if best_state is not None:
-            self.model_.load_state_dict(best_state)
-        return self
-
-    def predict(self, X):
-        X = np.asarray(X, dtype=np.float32)
-        self.model_.eval()
-        with torch.no_grad():
-            return self.model_(torch.from_numpy(X)).numpy().reshape(-1)
 
 RAW_PATH = "fifa_world_cup_2026_player_performance.csv"
 MODEL_READY_PATH = "fifa_player_match_model_ready.csv"
@@ -162,21 +76,16 @@ CAT_COLS = ["position", "preferred_foot"]
 def make_pipeline(model, num_cols, cat_cols):
     pre = ColumnTransformer([
         ("num", StandardScaler(), num_cols),
-        ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), cat_cols),
+        ("cat", OneHotEncoder(handle_unknown="ignore"), cat_cols),
     ])
     return Pipeline([("pre", pre), ("model", model)])
 
 
-def make_models():
-    return [
+def evaluate(name, X_train, X_test, y_train, y_test, num_cols, cat_cols, results):
+    for model_name, model in [
         ("Ridge", Ridge(alpha=1.0, random_state=RANDOM_STATE)),
         ("HistGBM", HistGradientBoostingRegressor(random_state=RANDOM_STATE)),
-        ("NeuralNet", TorchMLPRegressor(random_state=RANDOM_STATE)),
-    ]
-
-
-def evaluate(name, X_train, X_test, y_train, y_test, num_cols, cat_cols, results):
-    for model_name, model in make_models():
+    ]:
         pipe = make_pipeline(model, num_cols, cat_cols)
         pipe.fit(X_train, y_train)
         pred = pipe.predict(X_test)
@@ -265,7 +174,10 @@ def run_market_value_experiments(results):
 
 
 def evaluate_log(name, X_train, X_test, y_train, y_test, num_cols, cat_cols, results, y_eur_full, test_idx):
-    for model_name, model in make_models():
+    for model_name, model in [
+        ("Ridge", Ridge(alpha=1.0, random_state=RANDOM_STATE)),
+        ("HistGBM", HistGradientBoostingRegressor(random_state=RANDOM_STATE)),
+    ]:
         pipe = make_pipeline(model, num_cols, cat_cols)
         pipe.fit(X_train, y_train)
         pred_log = pipe.predict(X_test)
