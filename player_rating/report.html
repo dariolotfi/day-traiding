@@ -11,7 +11,6 @@
     --border:         rgba(11,11,11,0.10);
     --series-1:       #2a78d6; /* Ridge */
     --series-2:       #1baf7a; /* HistGBM */
-    --series-3:       #eda100; /* NeuralNet */
     --warn-bg:        #fff8ec;
     --warn-border:    #eda100;
     --warn-text:      #7a5400;
@@ -30,7 +29,6 @@
       --border:         rgba(255,255,255,0.10);
       --series-1:       #3987e5;
       --series-2:       #199e70;
-      --series-3:       #c98500;
       --warn-bg:        #2a2310;
       --warn-border:    #c98500;
       --warn-text:      #e8b74d;
@@ -49,7 +47,6 @@
     --border:         rgba(255,255,255,0.10);
     --series-1:       #3987e5;
     --series-2:       #199e70;
-    --series-3:       #c98500;
     --warn-bg:        #2a2310;
     --warn-border:    #c98500;
     --warn-text:      #e8b74d;
@@ -67,7 +64,6 @@
     --border:         rgba(11,11,11,0.10);
     --series-1:       #2a78d6;
     --series-2:       #1baf7a;
-    --series-3:       #eda100;
     --warn-bg:        #fff8ec;
     --warn-border:    #eda100;
     --warn-text:      #7a5400;
@@ -156,9 +152,8 @@
   <p class="subtitle">
     54,600 player-match rows &middot; 1,248 players &middot; 75 columns. The file is synthetically
     generated and has several internally-inconsistent fields — this report audits them, fixes what
-    can be fixed, and measures the effect on two prediction targets — <b>match-level player rating</b>
-    and <b>player market value</b> — across three model families: linear (Ridge), gradient-boosted
-    trees (HistGBM), and a small feedforward neural network (PyTorch).
+    can be fixed, and measures the effect on two prediction targets: <b>match-level player rating</b>
+    and <b>player market value</b>.
   </p>
 
   <h2>Data quality issues found</h2>
@@ -195,93 +190,72 @@
   </div>
 
   <h2>Predicting match-level player rating</h2>
-  <p class="section-note">Ridge (linear), HistGBM (nonlinear tree ensemble), and a small PyTorch feedforward net — same 31,558 played-rows, same 80/20 split — only feature quality changes across A/B/C.</p>
+  <p class="section-note">Ridge (linear) and HistGBM (nonlinear), same 31,558 played-rows, same 80/20 split — only feature quality changes across A/B/C.</p>
   <div class="card">
     <div class="chart-legend">
       <span class="legend-item"><span class="swatch" style="background:var(--series-1)"></span>Ridge (linear)</span>
       <span class="legend-item"><span class="swatch" style="background:var(--series-2)"></span>HistGBM (nonlinear)</span>
-      <span class="legend-item"><span class="swatch" style="background:var(--series-3)"></span>Neural net (PyTorch)</span>
     </div>
 
     <div class="group">
       <div class="group-label">A — raw fields (as shipped)</div>
-      <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:70.0%;background:var(--series-1)"></div></div><span class="bar-value">0.203</span></div>
-      <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:73.1%;background:var(--series-2)"></div></div><span class="bar-value">0.212</span></div>
-      <div class="bar-row"><span class="bar-name">Neural net</span><div class="bar-track"><div class="bar-fill" style="width:71.4%;background:var(--series-3)"></div></div><span class="bar-value">0.207</span></div>
+      <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:70.2%;background:var(--series-1)"></div></div><span class="bar-value">0.203</span></div>
+      <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:73.3%;background:var(--series-2)"></div></div><span class="bar-value">0.212</span></div>
     </div>
     <div class="group">
       <div class="group-label">B — consistency bugs fixed</div>
-      <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:70.0%;background:var(--series-1)"></div></div><span class="bar-value">0.203</span></div>
-      <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:72.8%;background:var(--series-2)"></div></div><span class="bar-value">0.211</span></div>
-      <div class="bar-row"><span class="bar-name">Neural net</span><div class="bar-track"><div class="bar-fill" style="width:71.7%;background:var(--series-3)"></div></div><span class="bar-value">0.208</span></div>
+      <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:70.1%;background:var(--series-1)"></div></div><span class="bar-value">0.203</span></div>
+      <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:73.1%;background:var(--series-2)"></div></div><span class="bar-value">0.211</span></div>
     </div>
     <div class="group">
       <div class="group-label">C — + efficiency ratios &amp; per-90 rates</div>
-      <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:78.3%;background:var(--series-1)"></div></div><span class="bar-value"><b>0.227</b></span></div>
-      <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:79.3%;background:var(--series-2)"></div></div><span class="bar-value"><b>0.230</b></span></div>
-      <div class="bar-row"><span class="bar-name">Neural net</span><div class="bar-track"><div class="bar-fill" style="width:77.6%;background:var(--series-3)"></div></div><span class="bar-value"><b>0.225</b></span></div>
+      <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:78.4%;background:var(--series-1)"></div></div><span class="bar-value"><b>0.227</b></span></div>
+      <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:79.7%;background:var(--series-2)"></div></div><span class="bar-value"><b>0.230</b></span></div>
     </div>
     <div class="baseline-axis"></div>
     <div style="margin-left:88px;font-size:11px;color:var(--text-muted);margin-top:4px;">R&sup2; on held-out test rows (bar length scaled to 0–0.29)</div>
 
     <div class="callout" style="margin-top:16px;">
       <b>Pitfall, not a win:</b> training the same features on the full file — including the 42.2% bench
-      rows — pushes R&sup2; to <b>0.967 (Ridge) / 0.976 (HistGBM) / 0.974 (neural net)</b>. That's every
-      model learning "0 minutes played &rarr; rating 0" on nearly half the data, not predicting real
-      performance. Excluded from every result above. Note also that with 31,558 training rows, all three
-      model families land within ~0.01 R&sup2; of each other — there's enough data that model choice
-      barely matters here.
+      rows — pushes R&sup2; to <b>0.967 (Ridge) / 0.976 (HistGBM)</b>. That's the model learning
+      "0 minutes played &rarr; rating 0" on nearly half the data, not predicting real performance.
+      Excluded from every result above.
     </div>
   </div>
 
   <h2>Predicting market value</h2>
-  <p class="section-note">Player-level table (1,248 players), target modeled as log(market value). Same split across A/B/C. Negative R&sup2; bars are drawn at zero width — the value label still shows the true (negative) number.</p>
+  <p class="section-note">Player-level table (1,248 players), target modeled as log(market value). Same split across A/B/C.</p>
   <div class="card">
     <div class="chart-legend">
       <span class="legend-item"><span class="swatch" style="background:var(--series-1)"></span>Ridge (linear)</span>
       <span class="legend-item"><span class="swatch" style="background:var(--series-2)"></span>HistGBM (nonlinear)</span>
-      <span class="legend-item"><span class="swatch" style="background:var(--series-3)"></span>Neural net (PyTorch)</span>
     </div>
 
     <div class="group">
       <div class="group-label">A — original fabricated tournament totals</div>
       <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:13.2%;background:var(--series-1)"></div></div><span class="bar-value">0.096</span></div>
       <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:0%;background:var(--series-2)"></div></div><span class="bar-value">&minus;0.06</span></div>
-      <div class="bar-row"><span class="bar-name">Neural net</span><div class="bar-track"><div class="bar-fill" style="width:0%;background:var(--series-3)"></div></div><span class="bar-value">&minus;0.31</span></div>
     </div>
     <div class="group">
       <div class="group-label">B — recomputed real totals</div>
-      <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:43.2%;background:var(--series-1)"></div></div><span class="bar-value">0.315</span></div>
-      <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:28.6%;background:var(--series-2)"></div></div><span class="bar-value">0.209</span></div>
-      <div class="bar-row"><span class="bar-name">Neural net</span><div class="bar-track"><div class="bar-fill" style="width:28.4%;background:var(--series-3)"></div></div><span class="bar-value">0.207</span></div>
+      <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:43.4%;background:var(--series-1)"></div></div><span class="bar-value">0.315</span></div>
+      <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:28.8%;background:var(--series-2)"></div></div><span class="bar-value">0.209</span></div>
     </div>
     <div class="group">
       <div class="group-label">C — real totals + engineered performance features</div>
-      <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:99.5%;background:var(--series-1)"></div></div><span class="bar-value"><b>0.726</b></span></div>
-      <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:91.9%;background:var(--series-2)"></div></div><span class="bar-value"><b>0.671</b></span></div>
-      <div class="bar-row"><span class="bar-name">Neural net</span><div class="bar-track"><div class="bar-fill" style="width:56.2%;background:var(--series-3)"></div></div><span class="bar-value">0.410</span></div>
+      <div class="bar-row"><span class="bar-name">Ridge</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--series-1)"></div></div><span class="bar-value"><b>0.726</b></span></div>
+      <div class="bar-row"><span class="bar-name">HistGBM</span><div class="bar-track"><div class="bar-fill" style="width:92.5%;background:var(--series-2)"></div></div><span class="bar-value"><b>0.671</b></span></div>
     </div>
     <div class="baseline-axis"></div>
     <div style="margin-left:88px;font-size:11px;color:var(--text-muted);margin-top:4px;">R&sup2; (log market value) on held-out test players (bar length scaled to 0–0.73)</div>
 
     <div class="callout" style="margin-top:16px;">
       <b>The original totals actively hurt:</b> a model trained on the fabricated <code>total_*</code> columns
-      does worse than guessing the mean in EUR terms for Ridge and HistGBM (R&sup2;&nbsp;=&nbsp;&minus;0.10).
-      Recomputing them from real match data plus engineered performance features (avg rating, shot/aerial
-      efficiency, top speed, goals/assists per 90) lifts Ridge's R&sup2; to 0.73 and cuts mean absolute error
-      from <b>&euro;18.2M to &euro;10.9M</b> — the largest gain in this whole exercise, from data quality
+      does worse than guessing the mean in EUR terms (R&sup2;&nbsp;=&nbsp;&minus;0.10). Recomputing them from
+      real match data plus engineered performance features (avg rating, shot/aerial efficiency, top
+      speed, goals/assists per 90) lifts R&sup2; to 0.73 and cuts mean absolute error from
+      <b>&euro;18.2M to &euro;10.9M</b> — the largest gain in this whole exercise, from data quality
       and features alone.
-    </div>
-    <div class="callout" style="margin-top:10px;">
-      <b>The neural net is the worst model here, and it's instructive why:</b> with only ~1,000 training
-      rows, it never beats Ridge/HistGBM even in log space, and in raw EUR terms it's far worse —
-      R&sup2;(EUR) is <b>&minus;109</b> on run A and still <b>&minus;1.09</b> on the best feature set (C),
-      against Ridge's +0.65. Converting a log-space prediction back to EUR (<code>expm1</code>) amplifies
-      any residual error multiplicatively, and a small network trained on ~1,000 rows occasionally produces
-      a wild outlier for a high-value player that dominates the error. Neural nets are data-hungry — this
-      is exactly the regime (few rows, few features) where a regularized linear model or shallow tree
-      ensemble out-generalizes one. (On the 31,558-row rating task above, with ~30&times; more training
-      data, the same network is competitive with the other two.)
     </div>
   </div>
 
@@ -291,25 +265,18 @@
       <tr><th>Target</th><th>Run</th><th>Model</th><th>R&sup2;</th><th>MAE</th></tr>
       <tr><td>player_rating</td><td>A raw</td><td>Ridge</td><td>0.203</td><td>0.523</td></tr>
       <tr><td>player_rating</td><td>A raw</td><td>HistGBM</td><td>0.212</td><td>0.521</td></tr>
-      <tr><td>player_rating</td><td>A raw</td><td>Neural net</td><td>0.207</td><td>0.521</td></tr>
       <tr><td>player_rating</td><td>B fixed</td><td>Ridge</td><td>0.203</td><td>0.523</td></tr>
       <tr><td>player_rating</td><td>B fixed</td><td>HistGBM</td><td>0.211</td><td>0.521</td></tr>
-      <tr><td>player_rating</td><td>B fixed</td><td>Neural net</td><td>0.208</td><td>0.521</td></tr>
       <tr><td>player_rating</td><td>C engineered</td><td>Ridge</td><td>0.227</td><td>0.516</td></tr>
       <tr><td>player_rating</td><td>C engineered</td><td>HistGBM</td><td>0.230</td><td>0.514</td></tr>
-      <tr><td>player_rating</td><td>C engineered</td><td>Neural net</td><td>0.225</td><td>0.516</td></tr>
       <tr><td>player_rating</td><td>D + bench rows (pitfall)</td><td>Ridge</td><td>0.967</td><td>0.367</td></tr>
       <tr><td>player_rating</td><td>D + bench rows (pitfall)</td><td>HistGBM</td><td>0.976</td><td>0.301</td></tr>
-      <tr><td>player_rating</td><td>D + bench rows (pitfall)</td><td>Neural net</td><td>0.974</td><td>0.334</td></tr>
       <tr><td>market_value_eur (log)</td><td>A fabricated totals</td><td>Ridge</td><td>0.096</td><td>&euro;18.2M</td></tr>
       <tr><td>market_value_eur (log)</td><td>A fabricated totals</td><td>HistGBM</td><td>&minus;0.061</td><td>&euro;19.4M</td></tr>
-      <tr><td>market_value_eur (log)</td><td>A fabricated totals</td><td>Neural net</td><td>&minus;0.305</td><td>&euro;42.8M</td></tr>
       <tr><td>market_value_eur (log)</td><td>B real totals</td><td>Ridge</td><td>0.315</td><td>&euro;15.9M</td></tr>
       <tr><td>market_value_eur (log)</td><td>B real totals</td><td>HistGBM</td><td>0.209</td><td>&euro;17.2M</td></tr>
-      <tr><td>market_value_eur (log)</td><td>B real totals</td><td>Neural net</td><td>0.207</td><td>&euro;16.8M</td></tr>
       <tr><td>market_value_eur (log)</td><td>C real + engineered</td><td>Ridge</td><td>0.726</td><td>&euro;10.9M</td></tr>
       <tr><td>market_value_eur (log)</td><td>C real + engineered</td><td>HistGBM</td><td>0.671</td><td>&euro;10.8M</td></tr>
-      <tr><td>market_value_eur (log)</td><td>C real + engineered</td><td>Neural net</td><td>0.410</td><td>&euro;20.7M</td></tr>
     </table>
   </div>
 
