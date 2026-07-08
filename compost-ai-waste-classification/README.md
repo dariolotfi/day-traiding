@@ -52,13 +52,39 @@ concrete data/pipeline problems found while reading it.
    and a few other spelling fixes (`muncipalities`, `becuase`, `helf-out`,
    "he first thing").
 
+## New: Section 5 builds an actual cleaned dataset
+
+Section 1.6 only *identified* problems; it didn't act on them beyond fixing
+the split. New **section 5 materializes a new, cleaned dataset**:
+
+- Drops every corrupted / wrong-real-format file found in section 1.6.
+- Deduplicates every near-duplicate cluster down to one canonical image
+  (largest file size in the cluster, as a cheap quality proxy).
+- Computes an ImageNet-pretrained EfficientNet-B0 embedding for every
+  surviving image and flags (but does not silently delete) per-class outliers
+  — images far from their class's centroid — as candidates for a human
+  mislabeling review, recorded as `kept_flagged_outlier` in the manifest.
+- Writes the surviving images to `cleaned_dataset/images/<class>/<default|
+  real_world>/`, a `manifest.csv` recording every original file's fate
+  (`kept` / `kept_flagged_outlier` / `removed_corrupted` /
+  `removed_wrong_format` / `removed_near_duplicate`), and a zipped archive of
+  the result.
+- Only depends on section 1.6's outputs, so it can be run right after section
+  1 without needing the trained model from sections 2-4.
+
 ## What's *not* fixed here
 
 The training run and every evaluation number in sections 2-4 (accuracy,
 confusion matrices, TFLite comparison) still reflect the **original, leaky
 split** — they're kept as the historical baseline, with a note inserted right
-after the corrected split cell explaining this. This environment has no GPU,
-no copy of the dataset, and no network access to Kaggle, so the notebook
-could not be re-executed here. Re-run sections 1-4 end-to-end on Kaggle to get
-corrected numbers; expect macro accuracy to drop from the baseline as leakage
-is removed, concentrated in the classes that benefited most from it.
+after the corrected split cell explaining this.
+
+This environment has no GPU, no copy of the dataset, and no network access to
+Kaggle or Hugging Face (both blocked at the network policy level, and no
+Kaggle API credentials are configured), so **none of this — including the new
+section 5 dataset-cleaning code — has been executed here**. Everything above
+was written and syntax-checked, not run. To actually get the cleaned dataset
+and corrected accuracy numbers, run the whole notebook end-to-end on Kaggle
+(or anywhere with the real dataset + a GPU): section 5 will produce
+`cleaned_dataset.zip` + `manifest.csv`, and re-running sections 2-4 on the
+fixed split will produce the corrected (likely lower, but honest) accuracy.
