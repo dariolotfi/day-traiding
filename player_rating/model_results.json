@@ -1,120 +1,51 @@
 [
   {
+    "target": "player_rating",
     "run": "A raw fields",
     "model": "Ridge",
-    "r2": 0.20274208921229597,
     "mae": 0.5232194680966838,
-    "rmse": 0.6575828798461124,
-    "n": 6312
+    "n_test": 6312
   },
   {
-    "run": "A raw fields",
-    "model": "HistGBM",
-    "r2": 0.21192549676162498,
-    "mae": 0.5205021771806553,
-    "rmse": 0.653784646943311,
-    "n": 6312
-  },
-  {
+    "target": "player_rating",
     "run": "B fixed fields",
     "model": "Ridge",
-    "r2": 0.20261734301335999,
     "mae": 0.523365788326447,
-    "rmse": 0.6576343235226569,
-    "n": 6312
+    "n_test": 6312
   },
   {
-    "run": "B fixed fields",
-    "model": "HistGBM",
-    "r2": 0.2114829259822929,
-    "mae": 0.5208791397518238,
-    "rmse": 0.6539681989855607,
-    "n": 6312
-  },
-  {
+    "target": "player_rating",
     "run": "C engineered",
     "model": "Ridge",
-    "r2": 0.22653871044054552,
     "mae": 0.5157411658901252,
-    "rmse": 0.647694740808024,
-    "n": 6312
+    "n_test": 6312
   },
   {
-    "run": "C engineered",
-    "model": "HistGBM",
-    "r2": 0.2302348825306202,
-    "mae": 0.5143569599786912,
-    "rmse": 0.6461453044127142,
-    "n": 6312
-  },
-  {
-    "run": "D raw incl. bench",
+    "target": "player_rating",
+    "run": "D raw incl. bench rows (pitfall)",
     "model": "Ridge",
-    "r2": 0.9673889230149165,
     "mae": 0.36658327712585037,
-    "rmse": 0.5707849442473364,
-    "n": 10920
+    "n_test": 10920
   },
   {
-    "run": "D raw incl. bench",
-    "model": "HistGBM",
-    "r2": 0.975527643606318,
-    "mae": 0.3013497091215291,
-    "rmse": 0.49445620650012495,
-    "n": 10920
-  },
-  {
+    "target": "market_value_eur",
     "run": "A fabricated totals",
     "model": "Ridge",
-    "r2": 0.09639680311371268,
-    "r2_eur": -0.10108675698897485,
-    "mae": 18221757.168615352,
-    "rmse": 35550579.85971594,
-    "n": 250
+    "mae_eur": 18221757.168615352,
+    "n_test": 250
   },
   {
-    "run": "A fabricated totals",
-    "model": "HistGBM",
-    "r2": -0.06110976127930079,
-    "r2_eur": -0.11215746660600034,
-    "mae": 19421432.67495919,
-    "rmse": 35728851.832040235,
-    "n": 250
-  },
-  {
+    "target": "market_value_eur",
     "run": "B real totals",
     "model": "Ridge",
-    "r2": 0.31471980621917517,
-    "r2_eur": 0.15441563252600943,
-    "mae": 15927023.498793539,
-    "rmse": 31154041.343529772,
-    "n": 250
+    "mae_eur": 15927023.498793539,
+    "n_test": 250
   },
   {
-    "run": "B real totals",
-    "model": "HistGBM",
-    "r2": 0.20866744872372955,
-    "r2_eur": 0.12287716850019581,
-    "mae": 17230502.18337979,
-    "rmse": 31729711.774916217,
-    "n": 250
-  },
-  {
+    "target": "market_value_eur",
     "run": "C real + engineered",
     "model": "Ridge",
-    "r2": 0.7256503139924266,
-    "r2_eur": 0.6534733009236696,
-    "mae": 10937387.010552272,
-    "rmse": 19943632.82731603,
-    "n": 250
-  },
-  {
-    "run": "C real + engineered",
-    "model": "HistGBM",
-    "r2": 0.6711583502222521,
-    "r2_eur": 0.6167782939151778,
-    "mae": 10786994.683472108,
-    "rmse": 20973019.91212539,
-    "n": 250
+    "mae_eur": 10937387.010552268,
+    "n_test": 250
   }
 ]

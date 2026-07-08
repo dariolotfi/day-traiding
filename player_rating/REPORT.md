@@ -25,7 +25,9 @@ across a player's own rows — those parts of the data are clean.
 
 ## 2. What was built
 
-`clean_data.py` produces three files from the raw CSV:
+Everything — cleaning, feature engineering, and modeling — lives in a
+single, commented script: **`pipeline.py`**. Run `python3 pipeline.py` and
+it produces:
 
 - **`fifa_player_match_cleaned_full.csv`** — every original row, all fixes
   from the table above applied, plus a `played` flag and engineered columns
@@ -35,11 +37,15 @@ across a player's own rows — those parts of the data are clean.
 - **`fifa_player_level_aggregated.csv`** — one row per player (1,248 rows),
   aggregating each player's own match rows into real career-in-tournament
   totals and rates, joined to their static bio/market-value fields.
+- **`model_results.json`** — the metrics table below, regenerated fresh
+  each run.
 
-`train_models.py` trains Ridge (linear) and HistGradientBoostingRegressor
-(nonlinear) on progressively cleaner feature sets, same train/test split
+Modeling is deliberately kept to one model family and one metric so the
+before/after comparison is easy to present: **Ridge regression** (a
+regularized linear model) evaluated by **Mean Absolute Error (MAE)**, in
+the target's own units (rating points, or EUR). Same train/test split
 (80/20, `random_state=42`) within each comparison so sample size never
-confounds the result — only data quality changes.
+confounds the result — only data quality changes. Lower MAE is better.
 
 ## 3. Results — predicting `player_rating` (match-level)
 
@@ -49,57 +55,53 @@ accelerations/decelerations, stamina) + technical stats (goals, passes,
 tackles, dribbles, …) + position/foot. The leakage columns from issue #5
 above are never included.
 
-| Run | Ridge R² | HistGBM R² | What changed |
-|---|---|---|---|
-| A — raw fields | 0.203 | 0.212 | Exactly as shipped (buggy pass_accuracy, inconsistent shots/goals) |
-| B — fixed fields | 0.203 | 0.211 | Issue #1/#2/#6 fixes applied (barely moves the needle — only ~4-12% of rows were affected and the noise was small) |
-| C — + engineered features | **0.227** | **0.230** | + shot/dribble/cross/aerial efficiency ratios and per-90-minute rates |
+| Run | MAE (rating points) | What changed |
+|---|---|---|
+| A — raw fields | 0.5232 | Exactly as shipped (buggy pass_accuracy, inconsistent shots/goals) |
+| B — fixed fields | 0.5234 | Issue #1/#2/#6 fixes applied (barely moves the needle — only ~4-12% of rows were affected and the noise was small) |
+| C — + engineered features | **0.5157** | + shot/dribble/cross/aerial efficiency ratios and per-90-minute rates |
 
-Feature engineering (C vs A) is a genuine ~8-13% relative improvement in
-explained variance for both model families. Consistency fixes alone (B) had
-negligible effect on this target because the corrupted rows were a small
-minority — but they still matter for anyone reading individual rows or
-building other features from them.
+Feature engineering (C vs A) cuts MAE by about 1.4% — a small but genuine
+improvement. Consistency fixes alone (B) had essentially no effect on this
+target because the corrupted rows were a small minority — but they still
+matter for anyone reading individual rows or building other features from
+them.
 
 **Pitfall, not an improvement:** training the same raw features on the full
-54,600-row file (i.e. including the 42.2% bench rows) pushes R² to
-**0.967 (Ridge) / 0.976 (HistGBM)**. That is not a better model — it is the
-model trivially learning "0 minutes played → rating 0" on nearly half the
-data. Any pipeline that reports headline accuracy without excluding those
-rows is overstating how well it predicts actual performance.
+54,600-row file (i.e. including the 42.2% bench rows) drops MAE to
+**0.3666**. That looks like a big win but isn't one — it's the model
+trivially learning "0 minutes played → rating 0" on nearly half the data.
+Any pipeline that reports a headline MAE without excluding those rows is
+overstating how well it predicts actual performance.
 
 ## 4. Results — predicting `market_value_eur` (player-level)
 
 Target modeled as `log1p(market_value_eur)` (values span €528K–€200M).
 
-| Run | Ridge R² (log) | Ridge R² (EUR) | HistGBM R² (log) | MAE (EUR, best model) |
-|---|---|---|---|---|
-| A — original fabricated tournament totals | 0.096 | **-0.101** | -0.061 | €18.2M |
-| B — recomputed real totals (same fields, correct values) | 0.315 | 0.154 | 0.209 | €15.9M |
-| C — B + engineered per-player performance features | **0.726** | **0.653** | 0.671 | **€10.9M** |
+| Run | MAE (EUR) | What changed |
+|---|---|---|
+| A — original fabricated tournament totals | €18,221,757 | Bio + the `total_*` columns exactly as shipped |
+| B — recomputed real totals (same fields, correct values) | €15,927,023 | Issue #3 fix applied — same feature names, correct values |
+| C — B + engineered per-player performance features | **€10,937,387** | + avg rating, shot/dribble/aerial efficiency, top speed, matches played, goals/assists per 90 |
 
-The original `total_*` columns are actively harmful — a model trained on
-them does *worse than predicting the mean* (negative R² in EUR space).
-Recomputing them from real match data already roughly triples R². Adding
-engineered features (average rating, shot/dribble/aerial efficiency, top
-speed, matches played, goals/assists per 90) built from the cleaned
-match-level table brings R² from 0.10 to 0.73 and cuts mean absolute error
-from €18.2M to €10.9M — the single biggest accuracy gain in this whole
-exercise, and it comes entirely from data quality and feature engineering,
-not a fancier model.
+Recomputing the fabricated `total_*` columns already cuts MAE by about
+€2.3M (12.6%). Adding engineered performance features on top of that cuts
+it by a further €5M — a **40% reduction in mean absolute error overall**
+(€18.2M → €10.9M), and it comes entirely from data quality and feature
+engineering, not a fancier model — Ridge regression is the only model used
+throughout.
 
 ## 5. Takeaways
 
 1. **The composite score columns are leakage for rating prediction** — don't
    feed `performance_score` or the `*_score`/`*_contribution` fields into a
    model meant to predict `player_rating` from physical/technical stats.
-2. **Don't train on unused-substitute rows** without a flag — they inflate
-   accuracy metrics with zero real signal.
+2. **Don't train on unused-substitute rows** without a flag — they make MAE
+   look far better than it really is, with zero real signal behind it.
 3. **The provided tournament aggregate totals are unreliable**; recomputing
    them from the match-level rows already present is both more correct and,
    empirically, far more predictive.
 4. **Efficiency ratios and per-90 rates beat raw counts** for both targets —
    they normalize away playing-time variance that raw counts don't.
-5. A linear model (Ridge) matched or beat gradient boosting on the smaller,
-   more curated market-value table (1,248 rows, ~20 features) — more data
-   quality and better features mattered more than model complexity here.
+5. All of the above improvement came from data quality and feature
+   engineering alone — the model (Ridge regression) never changed.
