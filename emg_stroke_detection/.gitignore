@@ -1,0 +1,13 @@
+# Real patient data never gets committed -- keep it local only.
+data/raw/*
+!data/raw/.gitkeep
+
+# Trained models / reports are run artifacts, not source.
+artifacts/*
+!artifacts/.gitkeep
+
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+build/

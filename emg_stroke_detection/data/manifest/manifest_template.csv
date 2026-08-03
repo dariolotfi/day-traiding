@@ -1,0 +1,32 @@
+# Manifest: maps each EMG workbook (and, if needed, individual blocks within
+# it) to the real patient it came from and that patient's group.
+#
+# This information is NOT recoverable from the spreadsheets -- the "subject 1",
+# "day_1", etc. labels inside a workbook are just session tags, not ground
+# truth. Edit this file to match your actual data before running train.py.
+#
+# Columns:
+#   file_path      .xlsx path, resolved relative to --data-dir if not absolute
+#   patient_id     a stable id for the one real patient this row describes
+#   group          "healthy" or "stroke"
+#   task           free-text label for the DOF task/condition (optional, for bookkeeping)
+#   block_pattern  which blocks in the file this row covers. "*" = every block
+#                  in the file. Use a comma-separated list of exact block labels
+#                  (e.g. "subject 1,subject 2") when one file's blocks are
+#                  actually split across more than one real patient.
+#
+# Example below assumes:
+#   - the two "day_1..day_5" files for the SAME patient (one 4_DOF task, one
+#     6_DOF task recorded on the same 5 days) belong to one real patient, P1
+#   - the 3_DOF_1 "day_1..day_5" file is a second real patient, P2, recorded
+#     only doing the 3-DOF task
+#   - the two "subject 1..10" files are placeholders: REPLACE these rows with
+#     the real per-block patient/group mapping for your data -- do not train
+#     on this template as-is.
+file_path,patient_id,group,task,block_pattern
+data/raw/4_DOF_day_blocks.xlsx,P1,REPLACE_ME,4_DOF,*
+data/raw/6_DOF_day_blocks.xlsx,P1,REPLACE_ME,6_DOF,*
+data/raw/3_DOF_1_day_blocks.xlsx,P2,REPLACE_ME,3_DOF_1,*
+data/raw/4_DOF_subject_blocks.xlsx,P3,REPLACE_ME,4_DOF,"subject 1,subject 2"
+data/raw/4_DOF_subject_blocks.xlsx,P4,REPLACE_ME,4_DOF,"subject 3,subject 4"
+data/raw/4_DOF_subject_blocks.xlsx,P5,REPLACE_ME,4_DOF,"subject 5,subject 6,subject 7,subject 8,subject 9,subject 10"
